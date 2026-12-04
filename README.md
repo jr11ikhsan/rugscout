@@ -120,12 +120,25 @@ Thresholds are set from the tokens RugScout actually assessed — not guessed. S
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    S[scheduler<br/>every 5 min] --> D[1 · Discovery<br/>Megafilter / new_pools<br/>~20 pools per cycle]
+    D --> B[2 · Detail batch<br/>tokens/multi · 1 credit<br/>token/info: GT Score,<br/>honeypot, authorities]
+    B --> R[3 · RPC verify<br/>Solana RPC mint check<br/>authorities · supply ·<br/>concentration]
+    R --> SC[4 · Score<br/>deterministic deductions<br/>momentum ±5 · smart money<br/>PASS-only, downgrade-only]
+    SC --> V{5 · Verdict<br/>hard gates decide}
+    V -->|PASS / FAIL| L[(decision log<br/>permanent per mint)]
+    V -->|conflict| N[NO score<br/>disagreement shown as-is]
+    V -->|unparseable| NR[NEEDS_REVIEW<br/>no score]
+    L --> BR[6 · Daily brief<br/>from the log only]
+    L --> DB[(SQLite<br/>pools · tokens · decisions<br/>calls_log · cycles ·<br/>top_holders · momentum ·<br/>smart_money · briefs)]
+    DB --> UI[dashboard<br/>public/ + API<br/>reads ONLY SQLite]
 ```
-scheduler (poll ≥5 min) ──► CoinGecko (coingecko.ts, 1 module) ──► SQLite
-                        └─► Solana RPC (solana.ts, read-only) ──►  pools / tokens
-dashboard (public/ + API) reads ONLY from SQLite ───────────────►  decisions / calls_log
-agent never calls CoinGecko directly; UI never calls CoinGecko at all.
-```
+
+Two invariants hold across the whole pipeline: the agent never calls CoinGecko
+directly (all calls go through the single `coingecko.ts` module, so no runaway call
+can burn credits), and the UI never calls CoinGecko at all (the dashboard reads
+only from SQLite). The scheduler is the only writer; the dashboard is a reader.
 
 Storage: SQLite (`data/rugscout.sqlite` — gitignored) via Node's built-in `node:sqlite`. Tables: `pools`, `tokens` (permanent per-mint verdict), `decisions` (audit log), `calls_log` (quota audit), `briefs`, `cycles`, `top_holders` (CoinGecko Top Holders snapshot + provenance per mint), `momentum` (G3 buyer-share sub-score per mint, from the discovery pool row), `smart_money` (G1 top-trader verdict + profiled wallets per PASS mint).
 
@@ -171,6 +184,26 @@ All screenshots are real captures of the live dashboard running in keyless mode 
 *Animated tour of the dashboard (watchlist → decision log → daily brief), 8 seconds, looping.*
 
 Additional capture (extra, not counted in the four above): token card with pool context open — OHLCV candles + last ≤300 trades (24h), each with its source endpoint and `fetched_at` ([04-token-context.png](docs/screenshots/04-token-context.png)).
+
+Fresh captures, pro mode (5 Dec 2026, 30 cycles, 423 tokens, 3 PASS — Megafilter ON, Top Holders ON):
+
+![Autonomy panel — every recent cycle, next run, and the 3 PASS tokens](docs/screenshots/slay-autonomy.png)
+*Autonomy panel: "How it runs itself" — 5 recent cycles, next cycle countdown, and the passed-tokens list.*
+
+![Lucy — PASS 46/100 with Top Holders table and smart-money holding 3/3](docs/screenshots/slay-pass-lucy.png)
+*Lucy PASS 46/100: GT 61.0, authorities revoked on-chain, Top Holders top-10 at 3.4% of supply, smart money holding 3 of 3 proven traders.*
+
+![Seter — PASS 35/100, smart money mixed](docs/screenshots/slay-pass-seter.png)
+*Seter PASS 35/100: GT 65.4, smart money mixed — 1 of 3 proven traders still in, 2 out.*
+
+![American Crypto Reserve — PASS 23/100, newest PASS](docs/screenshots/slay-pass-acr.png)
+*American Crypto Reserve PASS 23/100: GT 52.7, momentum +5 — with the developer still holding 99.86% of supply shown plainly as a −10.*
+
+![Decision log — the audit trail](docs/screenshots/slay-decisions.png)
+*Decision log: every verdict with cycle id, timestamp and reasons.*
+
+![Daily brief — generated from the decision log](docs/screenshots/slay-brief.png)
+*Daily brief (4 Dec): header stats (3 PASS / 420 FAIL / 412 assessed at capture time), autonomy panel, and the brief itself — no invented numbers.*
 
 Demo video (≤ 3 minutes): script ready in the research folder (`DEMO-VIDEO-SCRIPT.md`); recording + upload by the main agent + Ikhsan.
 
