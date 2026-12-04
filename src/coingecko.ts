@@ -95,6 +95,20 @@ export interface TokenInfoAttrs {
   } | null;
 }
 
+export interface WalletPnlAttrs {
+  total_realized_pnl_usd?: string | null;
+  total_tokens?: number;
+  token_stats?: Array<{
+    address: string;
+    realized_pnl_usd?: string | null;
+    unrealized_pnl_usd?: string | null;
+    total_buy_count?: number;
+    total_sell_count?: number;
+    total_buy_usd?: string | null;
+    total_sell_usd?: string | null;
+  }>;
+}
+
 export interface CallRecord {
   endpoint: string;
   status: number;
@@ -323,6 +337,74 @@ export class CoinGeckoClient {
       label,
     );
     return { value: data.data.attributes.token_prices ?? {}, provenance: this.prov(label, mints.join(","), fetchedAt) };
+  }
+
+  /** [7] Smart money (G1, PASS-only): top traders of a token by realized PnL.
+   *  Params follow the Builder Kit trading-screener recipe exactly:
+   *  `traders=20&sort=realized_pnl_usd_desc`. LIVE ENVELOPE (verified
+   *  5 Dec 2026, HTTP 200): a single resource —
+   *  `data: { attributes: { traders: [{ address, realized_pnl_usd,
+   *  unrealized_pnl_usd, token_balance, average_buy_price_usd,
+   *  average_sell_price_usd, total_buy_count, total_sell_count,
+   *  total_buy_token_amount, total_sell_token_amount, total_buy_usd,
+   *  total_sell_usd, explorer_url }] } }`. `token_balance`/`unrealized`
+   *  are null when the trader fully exited. Amounts are STRING decimals —
+   *  callers parse them with Number(), never with parseInt. */
+  async topTraders(
+    mint: string,
+  ): Promise<
+    Grounded<
+      Array<{
+        address: string;
+        realized_pnl_usd: string | null;
+        unrealized_pnl_usd: string | null;
+        token_balance: string | null;
+        total_buy_count: number;
+        total_sell_count: number;
+        total_buy_usd: string | null;
+        total_sell_usd: string | null;
+      }>
+    >
+  > {
+    const label = `GET /networks/${NETWORK}/tokens/{address}/top_traders`;
+    const { data, fetchedAt } = await this.get<{ data: { attributes: { traders: Array<Record<string, unknown>> } } }>(
+      `${this.onchainPrefix}/networks/${NETWORK}/tokens/${mint}/top_traders?traders=20&sort=realized_pnl_usd_desc`,
+      label,
+    );
+    const traders = (data.data.attributes.traders ?? []).map((t) => {
+      const a = t as Record<string, string | number | null>;
+      return {
+        address: String(a.address ?? ""),
+        realized_pnl_usd: (a.realized_pnl_usd as string | null) ?? null,
+        unrealized_pnl_usd: (a.unrealized_pnl_usd as string | null) ?? null,
+        token_balance: (a.token_balance as string | null) ?? null,
+        total_buy_count: Number(a.total_buy_count ?? 0),
+        total_sell_count: Number(a.total_sell_count ?? 0),
+        total_buy_usd: (a.total_buy_usd as string | null) ?? null,
+        total_sell_usd: (a.total_sell_usd as string | null) ?? null,
+      };
+    });
+    return { value: traders, provenance: this.prov(label, mint, fetchedAt) };
+  }
+
+  /** [7] Smart money (G1, PASS-only): lifetime PnL summary of one wallet.
+   *  Params follow the recipe: `networks=solana&sort=total_buy_usd_desc&
+   *  per_page=50` — the 50 largest positions BY BUY SIZE, so the win rate
+   *  is not skewed toward the wallet's best trades the way a
+   *  realized-PnL sort would be. LIVE ENVELOPE (verified 5 Dec 2026,
+   *  HTTP 200): `data: { attributes: { wallet_address,
+   *  total_realized_pnl_usd, total_unrealized_pnl_usd, total_tokens,
+   *  networks: [...], token_stats: [{ network, address, name, symbol,
+   *  realized_pnl_usd, unrealized_pnl_usd, total_buy_count,
+   *  total_sell_count, total_buy_usd, total_sell_usd, ... }] } }`.
+   *  NOTE: `networks` is REQUIRED (400 without it). */
+  async walletPnl(address: string): Promise<Grounded<WalletPnlAttrs>> {
+    const label = `GET /onchain/wallets/{address}/pnl`;
+    const { data, fetchedAt } = await this.get<{ data: { attributes: WalletPnlAttrs } }>(
+      `${this.onchainPrefix}/onchain/wallets/${address}/pnl?networks=${NETWORK}&sort=total_buy_usd_desc&per_page=50`,
+      label,
+    );
+    return { value: data.data.attributes, provenance: this.prov(label, address, fetchedAt) };
   }
 
   /** Analyst-only: top holders with addresses (Solana max 40).

@@ -10,7 +10,22 @@ import { randomUUID } from "node:crypto";
 import { config } from "./config.js";
 import { coingecko, type PoolItem } from "./coingecko.js";
 import { verifyMint } from "./solana.js";
-import { assess, cgTop10ShareBps, type Assessment, type TopHoldersInput } from "./score.js";
+import {
+  assess,
+  cgTop10ShareBps,
+  momentumFromPoolAttrs,
+  pickSmartWallets,
+  smartStance,
+  smartTraderRow,
+  smartVerdict,
+  smartWalletProfile,
+  SMART_MONEY_BOT_TRADES,
+  type Assessment,
+  type MomentumInput,
+  type SmartMoneyInput,
+  type SmartWallet,
+  type TopHoldersInput,
+} from "./score.js";
 import * as db from "./db.js";
 
 export const SOL_MINT = "So11111111111111111111111111111111111111112";
@@ -48,6 +63,9 @@ export async function runCycle(): Promise<CycleResult> {
 
   // [1] Discovery
   let pools: PoolItem[] = [];
+  // fetchedAt of the discovery response, carried into the G3 momentum
+  // provenance (the momentum is read from THIS pool row, not re-fetched).
+  let discoveryFetchedAt = new Date().toISOString();
   try {
     if (coingecko.hasMegafilter) {
       // Param names are the DOCUMENTED ones (CoinGecko guide + MCP schema):
@@ -63,6 +81,7 @@ export async function runCycle(): Promise<CycleResult> {
       if (config.megafilterChecks) mfParams.checks = config.megafilterChecks;
       const r = await coingecko.megafilter(mfParams);
       pools = r.value;
+      discoveryFetchedAt = r.provenance.fetchedAt;
       if (pools.length < 5 && config.megafilterChecks) {
         // Quality pre-screen returned almost nothing — fall back to an
         // unfiltered Megafilter call for this cycle so the scout keeps
@@ -75,11 +94,13 @@ export async function runCycle(): Promise<CycleResult> {
           h24_volume_usd_min: 100,
         });
         pools = r2.value;
+        discoveryFetchedAt = r2.provenance.fetchedAt;
       }
     } else {
       for (let pg = 1; pg <= config.newPoolsPages; pg++) {
         const r = await coingecko.newPools(pg);
         pools.push(...r.value);
+        discoveryFetchedAt = r.provenance.fetchedAt;
         if (r.value.length === 0) break;
       }
     }
@@ -155,7 +176,7 @@ export async function runCycle(): Promise<CycleResult> {
             mintAuthorityCg: info.value.mint_authority, freezeAuthorityCg: info.value.freeze_authority,
             mintAuthorityRpc: undefined, freezeAuthorityRpc: undefined, rpcParsed: false,
             top10ShareBpsRpc: null, top10Cg: null, top10CgHoldersBps: null, topHoldersSource: null, gtVerified: info.value.gt_verified,
-            graduated: null, developerHoldingPct: null,
+            graduated: null, developerHoldingPct: null, momentum: null, smartMoney: null,
           },
           assessedAt: new Date().toISOString(),
         };
@@ -165,7 +186,19 @@ export async function runCycle(): Promise<CycleResult> {
         continue;
       }
       const rpc = await verifyMint(mint, [p.attributes.address]);
-      let a = assess(mint, info.value, rpc);
+      // G3 — momentum from the pool row the discovery call ALREADY
+      // returned (0 extra API calls). Saved even for FAIL tokens: it is a
+      // signal for the card, and the card shows it with its frame source.
+      const momentum = momentumFromPoolAttrs(
+        p.attributes,
+        coingecko.hasMegafilter ? "GET /onchain/pools/megafilter (pool row)" : "GET /onchain/networks/solana/new_pools (pool row)",
+        discoveryFetchedAt,
+      );
+      if (momentum) db.saveMomentum(mint, momentum);
+      let a = assess(mint, info.value, rpc, null, { momentum });
+      // Top Holders input for this candidate, kept so the G1 re-assessment
+      // below re-applies the same concentration re-check (not a fresh fetch).
+      let thInput: TopHoldersInput | null = null;
       // Top Holders (Analyst-only) is fetched ONLY for candidates that would
       // otherwise PASS — and only when the flag is on. Rationale: holder data
       // can only DOWNGRADE a verdict (PASS -> FAIL on concentration, or
@@ -185,7 +218,8 @@ export async function runCycle(): Promise<CycleResult> {
             source: th.provenance.source,
             fetchedAt: th.provenance.fetchedAt,
           };
-          const rechecked = assess(mint, info.value, rpc, input);
+          thInput = input;
+          const rechecked = assess(mint, info.value, rpc, input, { momentum });
           if (rechecked.verdict !== "PASS") {
             rechecked.reasons.unshift(
               `Top Holders check changed the verdict: preliminary PASS re-assessed with CoinGecko top_holders (${th.value.length} holders, top-10 ${top10Bps === null ? "uncomputable" : `${(top10Bps / 100).toFixed(1)}%`}).`,
@@ -198,6 +232,18 @@ export async function runCycle(): Promise<CycleResult> {
           a.reasons.push(
             `Note — CoinGecko Top Holders unavailable (${(err as Error).message}); concentration from Solana RPC / CoinGecko distribution only.`,
           );
+        }
+      }
+      // G1 — smart money (PASS-only, downgrade-only, pro mode only). Runs
+      // only on candidates that already PASS after the Top Holders re-check,
+      // so it can never turn a FAIL into a PASS. "buying"/"holding"/"none"
+      // add 0; "mixed" -5; "out" -10. On any API failure the PASS stands
+      // and the gap is recorded in the reasons — same rule as Top Holders.
+      if (a.verdict === "PASS" && coingecko.mode === "pro") {
+        const sm = await enrichSmartMoney(mint, info.value.symbol ?? null);
+        if (sm) {
+          db.saveSmartMoney(mint, sm);
+          a = assess(mint, info.value, rpc, thInput, { momentum, smartMoney: sm });
         }
       }
       assessments.push(a);
@@ -234,6 +280,119 @@ export async function runCycle(): Promise<CycleResult> {
  * FAIL verdicts stay permanent and are never touched; a token that still
  * cannot be parsed stays NEEDS_REVIEW with its reason updated.
  */
+/** G1 — smart-money enrichment for ONE token that already PASSED.
+ *  Returns the SmartMoneyInput, or null when the measurement failed (the
+ *  caller keeps the PASS and records the gap in the reasons — same rule as
+ *  Top Holders). Cost: 1 top_traders call + up to 3 wallet PnL calls.
+ *  Never called for a non-PASS token: PASS-only scope, downgrade-only by
+ *  design. Ported from the Builder Kit trading-screener recipe
+ *  (`score.js`: traderRow / pickWallets / walletProfile / stance /
+ *  smartVerdict) — same constants (bot cutoff 1,500 trades, 3 wallets,
+ *  high-churn > 3,000 tokens, PnL sanity ceiling $500M). */
+async function enrichSmartMoney(mint: string, symbol: string | null): Promise<SmartMoneyInput | null> {
+  const fetchedAt = new Date().toISOString();
+  try {
+    const tt = await coingecko.topTraders(mint);
+    const rows = tt.value.map(smartTraderRow);
+    const likelyBots = rows.filter((r) => r.buys + r.sells > SMART_MONEY_BOT_TRADES).length;
+    const neverBought = rows.filter((r) => r.buys === 0).length;
+    const real = rows.filter((r) => r.buys > 0 && r.buys + r.sells <= SMART_MONEY_BOT_TRADES);
+    const picks = pickSmartWallets(rows);
+    const wallets: SmartWallet[] = [];
+    for (const addr of picks) {
+      try {
+        const pnl = await coingecko.walletPnl(addr);
+        const prof = smartWalletProfile(pnl.value);
+        const stat = (pnl.value.token_stats ?? []).find((s) => s.address === mint);
+        // "open" = the wallet PnL still lists an unrealized position in this
+        // token; the trader-row balance is the second signal (either suffices).
+        const open = stat !== undefined && stat.unrealized_pnl_usd !== null && stat.unrealized_pnl_usd !== undefined;
+        const row = rows.find((r) => r.address === addr)!;
+        wallets.push({
+          address: addr,
+          stance: smartStance({ ...row, open }),
+          label: prof.label,
+          winRate: prof.winRate,
+          realizedUsd: prof.realizedUsd,
+          tokensTraded: prof.tokensTraded,
+        });
+      } catch (err) {
+        // One wallet's PnL failing must not lose the other two profiles.
+        console.warn(`[agent] wallet PnL failed for ${addr.slice(0, 8)}… (${mint.slice(0, 8)}…): ${(err as Error).message}`);
+        wallets.push({ address: addr, stance: null, label: "unavailable", winRate: null, realizedUsd: null, tokensTraded: 0 });
+      }
+    }
+    const stillHolding = wallets.filter((w) => w.stance === "accumulating" || w.stance === "holding").length;
+    const { verdict, text } = smartVerdict(wallets, symbol ?? mint.slice(0, 8));
+    return {
+      verdict,
+      text,
+      scanned: rows.length,
+      likelyBots,
+      neverBought,
+      realTraders: real.length,
+      stillHolding,
+      wallets,
+      source: `GET /networks/solana/tokens/{address}/top_traders + /onchain/wallets/{address}/pnl (${wallets.length} wallet${wallets.length === 1 ? "" : "s"})`,
+      fetchedAt,
+    };
+  } catch (err) {
+    console.warn(`[agent] smart money failed for ${mint}: ${(err as Error).message}`);
+    return null;
+  }
+}
+
+/** G1 backfill — enrich the tokens that ALREADY PASS with smart money, so
+ *  the two live PASS tokens (Lucy, Seter) get a smart-money verdict without
+ *  waiting for them to re-appear in the discovery feed. Full re-assessment
+ *  (token/info -> RPC -> Top Holders -> smart money) with the stored
+ *  momentum re-applied; PASS-only (FAIL/CONFLICT/NEEDS_REVIEW are never
+ *  touched). The re-assessment can move a score by the smart-money
+ *  downgrade (mixed −5, out −10) or by fresh live data — never by the
+ *  smart-money step raising it. */
+export async function enrichPassTokens(): Promise<{ reviewed: number; enriched: number; flipped: number; errors: string[] }> {
+  const pass = db.listTokensByVerdict("PASS");
+  const errors: string[] = [];
+  let enriched = 0;
+  let flipped = 0;
+  for (const t of pass) {
+    try {
+      const info = await coingecko.tokenInfo(t.mint);
+      const rpc = await verifyMint(t.mint, t.pool_address ? [t.pool_address] : []);
+      const storedMomentum = db.getMomentum(t.mint);
+      let thInput: TopHoldersInput | null = null;
+      let a = assess(t.mint, info.value, rpc, null, { momentum: storedMomentum });
+      if (a.verdict === "PASS" && coingecko.hasTopHolders) {
+        try {
+          const th = await coingecko.topHolders(t.mint);
+          const top10Bps = cgTop10ShareBps(th.value, t.pool_address ? [t.pool_address] : []);
+          db.saveTopHolders(t.mint, th.value, top10Bps, th.provenance.source, th.provenance.fetchedAt);
+          thInput = { holders: th.value, top10ShareBps: top10Bps, source: th.provenance.source, fetchedAt: th.provenance.fetchedAt };
+          a = assess(t.mint, info.value, rpc, thInput, { momentum: storedMomentum });
+        } catch (err) {
+          a.reasons.push(`Note — CoinGecko Top Holders unavailable (${(err as Error).message}); concentration from Solana RPC / CoinGecko distribution only.`);
+        }
+      }
+      if (a.verdict === "PASS" && coingecko.mode === "pro") {
+        const sm = await enrichSmartMoney(t.mint, t.symbol);
+        if (sm) {
+          db.saveSmartMoney(t.mint, sm);
+          a = assess(t.mint, info.value, rpc, thInput, { momentum: storedMomentum, smartMoney: sm });
+          enriched += 1;
+        } else {
+          a.reasons.push("Note — smart money unavailable (top_traders call failed); verdict unchanged.");
+        }
+      }
+      if (a.verdict !== "PASS") flipped += 1;
+      db.saveAssessment(a, { name: t.name, symbol: t.symbol, poolAddress: t.pool_address });
+      db.logDecision("smart-money-backfill", a, t.pool_address);
+    } catch (err) {
+      errors.push(`${t.mint}: ${(err as Error).message}`);
+    }
+  }
+  return { reviewed: pass.length, enriched, flipped, errors };
+}
+
 export async function reReviewStale(): Promise<{ reviewed: number; converted: Assessment[]; errors: string[] }> {
   const stale = db.listTokensByVerdict("NEEDS_REVIEW");
   const converted: Assessment[] = [];
@@ -250,7 +409,7 @@ export async function reReviewStale(): Promise<{ reviewed: number; converted: As
             mintAuthorityCg: info.value.mint_authority, freezeAuthorityCg: info.value.freeze_authority,
             mintAuthorityRpc: undefined, freezeAuthorityRpc: undefined, rpcParsed: false,
             top10ShareBpsRpc: null, top10Cg: null, top10CgHoldersBps: null, topHoldersSource: null, gtVerified: info.value.gt_verified,
-            graduated: null, developerHoldingPct: null,
+            graduated: null, developerHoldingPct: null, momentum: null, smartMoney: null,
           },
           assessedAt: new Date().toISOString(),
         };
@@ -260,15 +419,30 @@ export async function reReviewStale(): Promise<{ reviewed: number; converted: As
         continue;
       }
       const rpc = await verifyMint(t.mint, t.pool_address ? [t.pool_address] : []);
-      let a = assess(t.mint, info.value, rpc);
+      // Momentum is NOT re-measured in a re-review (no pool row in hand —
+      // the discovery pool is hours old). The stored momentum row from the
+      // original cycle is re-applied so the score does not silently move
+      // by up to 5 points just because the re-review could not re-measure it.
+      const storedMomentum = db.getMomentum(t.mint);
+      let a = assess(t.mint, info.value, rpc, null, { momentum: storedMomentum });
+      let thInput: TopHoldersInput | null = null;
       if (a.verdict === "PASS" && coingecko.hasTopHolders) {
         try {
           const th = await coingecko.topHolders(t.mint);
           const top10Bps = cgTop10ShareBps(th.value, t.pool_address ? [t.pool_address] : []);
           db.saveTopHolders(t.mint, th.value, top10Bps, th.provenance.source, th.provenance.fetchedAt);
-          a = assess(t.mint, info.value, rpc, { holders: th.value, top10ShareBps: top10Bps, source: th.provenance.source, fetchedAt: th.provenance.fetchedAt });
+          thInput = { holders: th.value, top10ShareBps: top10Bps, source: th.provenance.source, fetchedAt: th.provenance.fetchedAt };
+          a = assess(t.mint, info.value, rpc, thInput, { momentum: storedMomentum });
         } catch (err) {
           a.reasons.push(`Note — CoinGecko Top Holders unavailable (${(err as Error).message}); concentration from Solana RPC / CoinGecko distribution only.`);
+        }
+      }
+      // G1 — smart money (PASS-only, downgrade-only, pro mode only).
+      if (a.verdict === "PASS" && coingecko.mode === "pro") {
+        const sm = await enrichSmartMoney(t.mint, t.symbol);
+        if (sm) {
+          db.saveSmartMoney(t.mint, sm);
+          a = assess(t.mint, info.value, rpc, thInput, { momentum: storedMomentum, smartMoney: sm });
         }
       }
       converted.push(a);

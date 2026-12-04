@@ -5,7 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { config } from "./config.js";
-import type { Assessment } from "./score.js";
+import type { Assessment, MomentumInput, SmartMoneyInput } from "./score.js";
 import type { CallRecord } from "./coingecko.js";
 
 let db: DatabaseSync | null = null;
@@ -75,6 +75,32 @@ export function openDb(): DatabaseSync {
       source TEXT NOT NULL,
       fetched_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS momentum (
+      mint TEXT PRIMARY KEY,
+      buyers INTEGER,
+      sellers INTEGER,
+      buys INTEGER,
+      sells INTEGER,
+      buy_share REAL,
+      momentum_score INTEGER NOT NULL,
+      accel REAL,
+      price_change_6h_pct REAL,
+      source TEXT NOT NULL,
+      fetched_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS smart_money (
+      mint TEXT PRIMARY KEY,
+      verdict TEXT NOT NULL,
+      text TEXT NOT NULL,
+      scanned INTEGER NOT NULL,
+      likely_bots INTEGER NOT NULL,
+      never_bought INTEGER NOT NULL,
+      real_traders INTEGER NOT NULL,
+      still_holding INTEGER NOT NULL,
+      wallets_json TEXT NOT NULL,
+      source TEXT NOT NULL,
+      fetched_at TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS cycles (
       cycle_id TEXT PRIMARY KEY,
       started_at TEXT NOT NULL,
@@ -135,6 +161,72 @@ export function getTopHolders(mint: string): TopHoldersRow | null {
   };
 }
 
+export function saveMomentum(mint: string, m: MomentumInput): void {
+  openDb()
+    .prepare(
+      `INSERT INTO momentum (mint, buyers, sellers, buys, sells, buy_share, momentum_score, accel, price_change_6h_pct, source, fetched_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(mint) DO UPDATE SET buyers=excluded.buyers, sellers=excluded.sellers,
+         buys=excluded.buys, sells=excluded.sells, buy_share=excluded.buy_share,
+         momentum_score=excluded.momentum_score, accel=excluded.accel,
+         price_change_6h_pct=excluded.price_change_6h_pct, source=excluded.source,
+         fetched_at=excluded.fetched_at`,
+    )
+    .run(mint, m.buyers, m.sellers, m.buys, m.sells, m.buyShare, m.momentumScore, m.accel, m.priceChange6hPct, m.source, m.fetchedAt);
+}
+
+export function getMomentum(mint: string): MomentumInput | null {
+  const row = openDb()
+    .prepare("SELECT * FROM momentum WHERE mint = ?")
+    .get(mint) as Record<string, unknown> | undefined;
+  if (!row) return null;
+  return {
+    buyers: row.buyers as number | null,
+    sellers: row.sellers as number | null,
+    buys: row.buys as number | null,
+    sells: row.sells as number | null,
+    buyShare: row.buy_share as number | null,
+    momentumScore: row.momentum_score as number,
+    accel: row.accel as number | null,
+    priceChange6hPct: row.price_change_6h_pct as number | null,
+    source: row.source as string,
+    fetchedAt: row.fetched_at as string,
+  };
+}
+
+export function saveSmartMoney(mint: string, sm: SmartMoneyInput): void {
+  openDb()
+    .prepare(
+      `INSERT INTO smart_money (mint, verdict, text, scanned, likely_bots, never_bought, real_traders, still_holding, wallets_json, source, fetched_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(mint) DO UPDATE SET verdict=excluded.verdict, text=excluded.text,
+         scanned=excluded.scanned, likely_bots=excluded.likely_bots,
+         never_bought=excluded.never_bought, real_traders=excluded.real_traders,
+         still_holding=excluded.still_holding, wallets_json=excluded.wallets_json,
+         source=excluded.source, fetched_at=excluded.fetched_at`,
+    )
+    .run(mint, sm.verdict, sm.text, sm.scanned, sm.likelyBots, sm.neverBought, sm.realTraders, sm.stillHolding, JSON.stringify(sm.wallets), sm.source, sm.fetchedAt);
+}
+
+export function getSmartMoney(mint: string): SmartMoneyInput | null {
+  const row = openDb()
+    .prepare("SELECT * FROM smart_money WHERE mint = ?")
+    .get(mint) as Record<string, unknown> | undefined;
+  if (!row) return null;
+  return {
+    verdict: row.verdict as string,
+    text: row.text as string,
+    scanned: row.scanned as number,
+    likelyBots: row.likely_bots as number,
+    neverBought: row.never_bought as number,
+    realTraders: row.real_traders as number,
+    stillHolding: row.still_holding as number,
+    wallets: JSON.parse(row.wallets_json as string),
+    source: row.source as string,
+    fetchedAt: row.fetched_at as string,
+  };
+}
+
 export interface TokenRow {
   mint: string;
   name: string | null;
@@ -151,6 +243,8 @@ export interface TokenRow {
   price_fetched_at: string | null;
   price_source: string | null;
   topHolders: TopHoldersRow | null;
+  momentum: MomentumInput | null;
+  smartMoney: SmartMoneyInput | null;
 }
 
 export function getToken(mint: string): TokenRow | null {
@@ -174,6 +268,8 @@ export function getToken(mint: string): TokenRow | null {
     price_fetched_at: row.price_fetched_at as string | null,
     price_source: row.price_source as string | null,
     topHolders: getTopHolders(mint),
+    momentum: getMomentum(mint),
+    smartMoney: getSmartMoney(mint),
   };
 }
 
@@ -229,6 +325,42 @@ export function listWatchlist(): TokenRow[] {
       },
     ]),
   );
+  const momRows = openDb().prepare("SELECT * FROM momentum").all() as Record<string, unknown>[];
+  const momByMint = new Map<string, MomentumInput>(
+    momRows.map((r) => [
+      r.mint as string,
+      {
+        buyers: r.buyers as number | null,
+        sellers: r.sellers as number | null,
+        buys: r.buys as number | null,
+        sells: r.sells as number | null,
+        buyShare: r.buy_share as number | null,
+        momentumScore: r.momentum_score as number,
+        accel: r.accel as number | null,
+        priceChange6hPct: r.price_change_6h_pct as number | null,
+        source: r.source as string,
+        fetchedAt: r.fetched_at as string,
+      },
+    ]),
+  );
+  const smRows = openDb().prepare("SELECT * FROM smart_money").all() as Record<string, unknown>[];
+  const smByMint = new Map<string, SmartMoneyInput>(
+    smRows.map((r) => [
+      r.mint as string,
+      {
+        verdict: r.verdict as string,
+        text: r.text as string,
+        scanned: r.scanned as number,
+        likelyBots: r.likely_bots as number,
+        neverBought: r.never_bought as number,
+        realTraders: r.real_traders as number,
+        stillHolding: r.still_holding as number,
+        wallets: JSON.parse(r.wallets_json as string),
+        source: r.source as string,
+        fetchedAt: r.fetched_at as string,
+      },
+    ]),
+  );
   return rows.map((row) => ({
     mint: row.mint as string,
     name: row.name as string | null,
@@ -245,6 +377,8 @@ export function listWatchlist(): TokenRow[] {
     price_fetched_at: row.price_fetched_at as string | null,
     price_source: row.price_source as string | null,
     topHolders: thByMint.get(row.mint as string) ?? null,
+    momentum: momByMint.get(row.mint as string) ?? null,
+    smartMoney: smByMint.get(row.mint as string) ?? null,
   }));
 }
 

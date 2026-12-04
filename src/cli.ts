@@ -1,11 +1,11 @@
 // RugScout CLI: scout (one autonomous cycle) | serve (dashboard + scheduler)
-// refresh (watchlist prices) | brief (write today's daily brief).
-// The scheduler runs a cycle every SCOUT_POLL_MINUTES and writes a fresh brief
-// after each cycle — no operator needed.
+// refresh (watchlist prices) | brief (write today's daily brief) |
+// re-review (re-run NEEDS_REVIEW tokens) | smart-money (G1 backfill: enrich
+// PASS tokens with top traders + wallet PnL, PASS-only, downgrade-only).
 import { config } from "./config.js";
 import { coingecko } from "./coingecko.js";
 import * as db from "./db.js";
-import { runCycle, refreshWatchlistPrices, reReviewStale } from "./agent.js";
+import { runCycle, refreshWatchlistPrices, reReviewStale, enrichPassTokens } from "./agent.js";
 import { writeBrief } from "./brief.js";
 import { startServer } from "./server.js";
 
@@ -68,10 +68,20 @@ async function doReReview(): Promise<void> {
   for (const e of r.errors) console.warn(`  ! ${e}`);
 }
 
+async function doSmartMoney(): Promise<void> {
+  db.openDb();
+  console.log("[rugscout] enriching PASS tokens with smart money (top traders + wallet PnL, PASS-only, downgrade-only)…");
+  const r = await enrichPassTokens();
+  console.log(`[rugscout] smart-money done: reviewed=${r.reviewed} enriched=${r.enriched} flipped=${r.flipped} errors=${r.errors.length}`);
+  for (const e of r.errors) console.warn(`  ! ${e}`);
+}
+
 if (cmd === "scout") {
   await doScout();
 } else if (cmd === "re-review") {
   await doReReview();
+} else if (cmd === "smart-money") {
+  await doSmartMoney();
 } else if (cmd === "serve") {
   await doServe();
 } else if (cmd === "refresh") {
@@ -83,6 +93,6 @@ if (cmd === "scout") {
   console.log(`[rugscout] brief written: ${b.path}`);
   console.log(JSON.stringify(b.summary, null, 2));
 } else {
-  console.error(`unknown command: ${cmd}\nusage: scout | serve | refresh | brief | re-review`);
+  console.error(`unknown command: ${cmd}\nusage: scout | serve | refresh | brief | re-review | smart-money`);
   process.exit(1);
 }
