@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import { config } from "./config.js";
 import { coingecko, type PoolItem } from "./coingecko.js";
 import { verifyMint } from "./solana.js";
-import { assess, type Assessment } from "./score.js";
+import { assess, cgTop10ShareBps, type Assessment, type TopHoldersInput } from "./score.js";
 import * as db from "./db.js";
 
 export const SOL_MINT = "So11111111111111111111111111111111111111112";
@@ -132,7 +132,7 @@ export async function runCycle(): Promise<CycleResult> {
             gtScore: info.value.gt_score, honeypot: info.value.is_honeypot,
             mintAuthorityCg: info.value.mint_authority, freezeAuthorityCg: info.value.freeze_authority,
             mintAuthorityRpc: undefined, freezeAuthorityRpc: undefined, rpcParsed: false,
-            top10ShareBpsRpc: null, top10Cg: null, gtVerified: info.value.gt_verified,
+            top10ShareBpsRpc: null, top10Cg: null, top10CgHoldersBps: null, topHoldersSource: null, gtVerified: info.value.gt_verified,
             graduated: null, developerHoldingPct: null,
           },
           assessedAt: new Date().toISOString(),
@@ -143,7 +143,41 @@ export async function runCycle(): Promise<CycleResult> {
         continue;
       }
       const rpc = await verifyMint(mint, [p.attributes.address]);
-      const a = assess(mint, info.value, rpc);
+      let a = assess(mint, info.value, rpc);
+      // Top Holders (Analyst-only) is fetched ONLY for candidates that would
+      // otherwise PASS — and only when the flag is on. Rationale: holder data
+      // can only DOWNGRADE a verdict (PASS -> FAIL on concentration, or
+      // PASS -> CONFLICT when it disagrees materially with RPC); it can never
+      // rescue a FAIL / CONFLICT / NEEDS_REVIEW, so calling it for the ~12
+      // already-failed tokens per cycle would burn credits and cycle time
+      // for zero decision value. When the flag is off, the Demo path
+      // (RPC + token/info distribution) runs unchanged.
+      if (a.verdict === "PASS" && coingecko.hasTopHolders) {
+        try {
+          const th = await coingecko.topHolders(mint);
+          const top10Bps = cgTop10ShareBps(th.value, [p.attributes.address]);
+          db.saveTopHolders(mint, th.value, top10Bps, th.provenance.source, th.provenance.fetchedAt);
+          const input: TopHoldersInput = {
+            holders: th.value,
+            top10ShareBps: top10Bps,
+            source: th.provenance.source,
+            fetchedAt: th.provenance.fetchedAt,
+          };
+          const rechecked = assess(mint, info.value, rpc, input);
+          if (rechecked.verdict !== "PASS") {
+            rechecked.reasons.unshift(
+              `Top Holders check changed the verdict: preliminary PASS re-assessed with CoinGecko top_holders (${th.value.length} holders, top-10 ${top10Bps === null ? "uncomputable" : `${(top10Bps / 100).toFixed(1)}%`}).`,
+            );
+          }
+          a = rechecked;
+        } catch (err) {
+          // Top Holders failing must not kill the assessment: keep the PASS
+          // and say so in the reasons, so the gap is visible, not hidden.
+          a.reasons.push(
+            `Note — CoinGecko Top Holders unavailable (${(err as Error).message}); concentration from Solana RPC / CoinGecko distribution only.`,
+          );
+        }
+      }
       assessments.push(a);
       db.saveAssessment(a, { name: meta.get(mint)?.name ?? info.value.name, symbol: meta.get(mint)?.symbol ?? info.value.symbol, poolAddress: p.attributes.address });
       db.logDecision(cycleId, a, p.attributes.address);

@@ -82,7 +82,7 @@ async function handleApi(req: IncomingMessage, res: ServerResponse): Promise<boo
         context = { error: (err as Error).message };
       }
     }
-    return json(res, 200, { token, context }), true;
+    return json(res, 200, { token, topHolders: db.getTopHolders(mint), context }), true;
   }
   if (path === "/api/run" && req.method === "POST") {
     if (cycleRunning) return json(res, 409, { error: "a scout cycle is already running" }), true;

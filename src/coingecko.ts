@@ -229,19 +229,44 @@ export class CoinGeckoClient {
     return { value: pools, provenance: this.prov(label, NETWORK, fetchedAt) };
   }
 
-  /** [1] Discovery (Analyst path): server-side screening. Analyst-only. */
-  async megafilter(params: Record<string, string | number>): Promise<Grounded<PoolItem[]>> {
-    if (!this.hasMegafilter) throw new FeatureUnavailableError("Megafilter");
+  /** [1] Discovery (Analyst path): server-side screening. Analyst-only.
+   *  The response is the same JSON:API envelope as new_pools: each pool
+   *  carries relationships.base_token / quote_token / dex. Those are parsed
+   *  exactly like newPools() — the agent dedups on baseMint, so a pool
+   *  without a base_token relationship is USELESS to the pipeline and is
+   *  skipped with a warning, never invented. */
+  async megafilter(params: Record<string, string | number>, opts?: { bypassFlag?: boolean }): Promise<Grounded<PoolItem[]>> {
+    if (!this.hasMegafilter && !opts?.bypassFlag) throw new FeatureUnavailableError("Megafilter");
     const qs = new URLSearchParams({ networks: NETWORK, ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])) });
     const label = "GET /onchain/pools/megafilter";
-    const { data, fetchedAt } = await this.get<{ data: Array<{ id: string; attributes: PoolAttrs }> }>(
+    const { data, fetchedAt } = await this.get<{
+      data: Array<{
+        id: string;
+        attributes: PoolAttrs;
+        relationships?: {
+          base_token?: { data?: { id?: string } };
+          quote_token?: { data?: { id?: string } };
+          dex?: { data?: { id?: string } };
+        };
+      }>;
+    }>(
       `${this.onchainPrefix}/pools/megafilter?${qs}`,
       label,
     );
-    return {
-      value: (data.data ?? []).map((p) => ({ id: p.id, attributes: p.attributes, baseMint: null, quoteMint: null, dexId: null })),
-      provenance: this.prov(label, NETWORK, fetchedAt),
-    };
+    const pools: PoolItem[] = [];
+    for (const p of data.data ?? []) {
+      const baseMint = p.relationships?.base_token?.data?.id?.replace(`${NETWORK}_`, "") ?? null;
+      const quoteMint = p.relationships?.quote_token?.data?.id?.replace(`${NETWORK}_`, "") ?? null;
+      const dexId = p.relationships?.dex?.data?.id ?? null;
+      if (!baseMint || !quoteMint) {
+        // Do NOT invent mints: without base/quote the pool cannot be deduped
+        // or assessed, so it is dropped and the gap is logged loudly.
+        console.warn(`[coingecko] megafilter pool ${p.id} has no base_token/quote_token relationship — skipping (mints not invented).`);
+        continue;
+      }
+      pools.push({ id: p.id, attributes: p.attributes, baseMint, quoteMint, dexId });
+    }
+    return { value: pools, provenance: this.prov(label, NETWORK, fetchedAt) };
   }
 
   /** [3] Detail batch: many tokens in ONE credit (1 request = 1 credit). */
@@ -298,12 +323,18 @@ export class CoinGeckoClient {
     return { value: data.data.attributes.token_prices ?? {}, provenance: this.prov(label, mints.join(","), fetchedAt) };
   }
 
-  /** Analyst-only: top holders with addresses (Solana max 40). */
-  async topHolders(mint: string): Promise<Grounded<Array<{ address: string; percentage: string }>>> {
-    if (!this.hasTopHolders) throw new FeatureUnavailableError("Top Holders");
+  /** Analyst-only: top holders with addresses (Solana max 40).
+   *  `holders=40` asks for the full Solana-maximum list; the caller's
+   *  scoring code sums only the top 10 (excluding pool accounts).
+   *  Response `percentage` is read as PERCENT of supply (same unit family
+   *  as token/info holders.distribution_percentage); if the live payload
+   *  turns out to use fractions instead, score.ts refuses the value
+   *  (sum > 100% is impossible) rather than scoring on a wrong unit. */
+  async topHolders(mint: string, opts?: { bypassFlag?: boolean }): Promise<Grounded<Array<{ address: string; percentage: string }>>> {
+    if (!this.hasTopHolders && !opts?.bypassFlag) throw new FeatureUnavailableError("Top Holders");
     const label = `GET /networks/${NETWORK}/tokens/{address}/top_holders`;
     const { data, fetchedAt } = await this.get<{ data: Array<{ attributes: Record<string, unknown> }> }>(
-      `${this.onchainPrefix}/networks/${NETWORK}/tokens/${mint}/top_holders`,
+      `${this.onchainPrefix}/networks/${NETWORK}/tokens/${mint}/top_holders?holders=40`,
       label,
     );
     const holders = (data.data ?? []).map((h) => {

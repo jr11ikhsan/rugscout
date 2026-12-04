@@ -30,6 +30,10 @@ export interface Assessment {
     rpcParsed: boolean;
     top10ShareBpsRpc: number | null;
     top10Cg: string | null;
+    /** Top-10 share (bps) from CoinGecko top_holders (Analyst), excl. pool accounts. null = not fetched / uncomputable. */
+    top10CgHoldersBps: number | null;
+    /** "endpoint @ fetched_at" of the top_holders call, or null when not fetched. */
+    topHoldersSource: string | null;
     gtVerified: boolean | null;
     graduated: boolean | null;
     developerHoldingPct: string | null;
@@ -39,7 +43,41 @@ export interface Assessment {
 
 const fmtBps = (bps: number): string => `${(bps / 100).toFixed(1)}%`;
 
-export function assess(mint: string, info: TokenInfoAttrs, rpc: RpcMintCheck): Assessment {
+export interface TopHoldersInput {
+  /** Raw holders from GET .../top_holders (Solana max 40). */
+  holders: Array<{ address: string; percentage: string }>;
+  /** Top-10 share in bps, computed by cgTop10ShareBps() excluding pool accounts. null = uncomputable. */
+  top10ShareBps: number | null;
+  source: string;
+  fetchedAt: string;
+}
+
+/**
+ * Top-10 share (bps) from a CoinGecko top_holders list, excluding known
+ * pool/bonding-curve accounts. `percentage` is read as PERCENT of supply.
+ * Safety valve: a top-10 sum above 100% is impossible for percents, so it
+ * means the payload uses a different unit (or bad data) — return null and
+ * let the caller note it, instead of scoring on a misread unit.
+ */
+export function cgTop10ShareBps(
+  holders: Array<{ address: string; percentage: string }>,
+  excludeAddresses: string[] = [],
+): number | null {
+  const exclude = new Set(excludeAddresses);
+  const kept: number[] = [];
+  for (const h of holders) {
+    if (exclude.has(h.address)) continue;
+    const n = Number(h.percentage);
+    if (!Number.isFinite(n) || n < 0) return null;
+    kept.push(n);
+  }
+  if (kept.length === 0) return null;
+  const sumPct = kept.slice(0, 10).reduce((s, v) => s + v, 0);
+  if (sumPct > 100) return null; // unit mismatch / bad data — refuse, don't guess
+  return Math.round(sumPct * 100);
+}
+
+export function assess(mint: string, info: TokenInfoAttrs, rpc: RpcMintCheck, topHolders?: TopHoldersInput | null): Assessment {
   const reasons: string[] = [];
   const assessedAt = new Date().toISOString();
   const signals: Assessment["signals"] = {
@@ -52,6 +90,8 @@ export function assess(mint: string, info: TokenInfoAttrs, rpc: RpcMintCheck): A
     rpcParsed: rpc.parsed,
     top10ShareBpsRpc: rpc.top10ShareBps,
     top10Cg: info.holders?.distribution_percentage?.top_10 ?? null,
+    top10CgHoldersBps: topHolders?.top10ShareBps ?? null,
+    topHoldersSource: topHolders ? `${topHolders.source} @ ${topHolders.fetchedAt}` : null,
     gtVerified: info.gt_verified,
     graduated: info.launchpad_details?.completed ?? null,
     developerHoldingPct: info.developer_holding_percentage ?? null,
@@ -86,6 +126,20 @@ export function assess(mint: string, info: TokenInfoAttrs, rpc: RpcMintCheck): A
     return { mint, verdict: "CONFLICT", score: null, reasons, signals, assessedAt };
   }
 
+  // 1b) Concentration conflict: CoinGecko top_holders vs Solana RPC disagree
+  // materially (>20pp) on the top-10 share (both excluding pool accounts).
+  // A conflict is the SAFE failure mode here — no final score — because a
+  // large gap means one of the two concentration readings is wrong (or the
+  // pool vault is counted on one side), and a wrong concentration call is
+  // exactly what turns a PASS into a bad recommendation.
+  const cgHoldersBps = topHolders?.top10ShareBps ?? null;
+  if (cgHoldersBps !== null && rpc.top10ShareBps !== null && Math.abs(cgHoldersBps - rpc.top10ShareBps) > 2000) {
+    reasons.push(
+      `⚠️ CONFLICT on top-10 concentration — CoinGecko top holders say ${fmtBps(cgHoldersBps)}, Solana RPC says ${fmtBps(rpc.top10ShareBps)} (both excl. pool accounts). No final score until resolved.`,
+    );
+    return { mint, verdict: "CONFLICT", score: null, reasons, signals, assessedAt };
+  }
+
   // 2) Hard fails. Concentration uses RPC top-10 when available; when the
   // public RPC throttles getTokenLargestAccounts, fall back to CoinGecko's
   // holders.distribution_percentage (Beta, labelled as such) — never fail
@@ -95,9 +149,17 @@ export function assess(mint: string, info: TokenInfoAttrs, rpc: RpcMintCheck): A
   const cgTop10Bps = cgTop10 !== null && cgTop10 !== "" && Number.isFinite(Number(cgTop10))
     ? Math.round(Number(cgTop10) * 100)
     : null;
-  const top10Bps = rpc.top10ShareBps ?? cgTop10Bps;
+  // Concentration precedence: RPC (excl. pool) > CoinGecko top_holders
+  // (addresses, excl. pool) > CoinGecko token/info distribution (Beta).
+  const top10Bps = rpc.top10ShareBps ?? cgHoldersBps ?? cgTop10Bps;
   const concentrationSource =
-    rpc.top10ShareBps !== null ? "Solana RPC (excl. pool accounts)" : cgTop10Bps !== null ? "CoinGecko token/info distribution (Beta)" : "unknown";
+    rpc.top10ShareBps !== null
+      ? "Solana RPC (excl. pool accounts)"
+      : cgHoldersBps !== null
+        ? "CoinGecko top_holders (Analyst, excl. pool accounts)"
+        : cgTop10Bps !== null
+          ? "CoinGecko token/info distribution (Beta)"
+          : "unknown";
   if (info.is_honeypot === "yes") {
     reasons.push("FAIL — CoinGecko flags this token as a honeypot (is_honeypot: yes).");
     fail = true;
@@ -119,6 +181,20 @@ export function assess(mint: string, info: TokenInfoAttrs, rpc: RpcMintCheck): A
       `FAIL — top-10 holders hold ${fmtBps(top10Bps)} of supply (source: ${concentrationSource}), above ${fmtBps(config.maxTop10ShareBps)} cap.`,
     );
     fail = true;
+  }
+  // Independent CoinGecko top_holders gate: even when the RPC reading is
+  // under the cap, a CoinGecko top-10 (excl. pool accounts) above the cap
+  // fails the token. (If the two readings differed by >20pp the verdict
+  // above already returned CONFLICT, so this only fires when they roughly
+  // agree — or when the RPC reading was unavailable.)
+  if (cgHoldersBps !== null && cgHoldersBps > config.maxTop10ShareBps && top10Bps !== cgHoldersBps) {
+    reasons.push(
+      `FAIL — CoinGecko top holders (excl. pool accounts) hold ${fmtBps(cgHoldersBps)} of supply, above ${fmtBps(config.maxTop10ShareBps)} cap.`,
+    );
+    fail = true;
+  }
+  if (topHolders && topHolders.top10ShareBps === null && topHolders.holders.length > 0) {
+    reasons.push("Note — CoinGecko top_holders returned but the top-10 share could not be computed (unparsable percentages / unit mismatch); concentration from RPC/distribution only.");
   }
   if (top10Bps === null) {
     reasons.push("Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.");

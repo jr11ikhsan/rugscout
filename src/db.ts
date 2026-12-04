@@ -67,6 +67,14 @@ export function openDb(): DatabaseSync {
       summary_json TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS top_holders (
+      mint TEXT PRIMARY KEY,
+      holders_json TEXT NOT NULL,
+      top10_share_bps INTEGER,
+      holder_count INTEGER NOT NULL,
+      source TEXT NOT NULL,
+      fetched_at TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS cycles (
       cycle_id TEXT PRIMARY KEY,
       started_at TEXT NOT NULL,
@@ -85,6 +93,48 @@ export function openDb(): DatabaseSync {
   return db;
 }
 
+export interface TopHoldersRow {
+  mint: string;
+  holders: Array<{ address: string; percentage: string }>;
+  top10ShareBps: number | null;
+  holderCount: number;
+  source: string;
+  fetchedAt: string;
+}
+
+export function saveTopHolders(
+  mint: string,
+  holders: Array<{ address: string; percentage: string }>,
+  top10ShareBps: number | null,
+  source: string,
+  fetchedAt: string,
+): void {
+  openDb()
+    .prepare(
+      `INSERT INTO top_holders (mint, holders_json, top10_share_bps, holder_count, source, fetched_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(mint) DO UPDATE SET holders_json=excluded.holders_json,
+         top10_share_bps=excluded.top10_share_bps, holder_count=excluded.holder_count,
+         source=excluded.source, fetched_at=excluded.fetched_at`,
+    )
+    .run(mint, JSON.stringify(holders), top10ShareBps, holders.length, source, fetchedAt);
+}
+
+export function getTopHolders(mint: string): TopHoldersRow | null {
+  const row = openDb()
+    .prepare("SELECT * FROM top_holders WHERE mint = ?")
+    .get(mint) as Record<string, unknown> | undefined;
+  if (!row) return null;
+  return {
+    mint: row.mint as string,
+    holders: JSON.parse(row.holders_json as string),
+    top10ShareBps: row.top10_share_bps as number | null,
+    holderCount: row.holder_count as number,
+    source: row.source as string,
+    fetchedAt: row.fetched_at as string,
+  };
+}
+
 export interface TokenRow {
   mint: string;
   name: string | null;
@@ -100,6 +150,7 @@ export interface TokenRow {
   price_usd: string | null;
   price_fetched_at: string | null;
   price_source: string | null;
+  topHolders: TopHoldersRow | null;
 }
 
 export function getToken(mint: string): TokenRow | null {
@@ -122,6 +173,7 @@ export function getToken(mint: string): TokenRow | null {
     price_usd: row.price_usd as string | null,
     price_fetched_at: row.price_fetched_at as string | null,
     price_source: row.price_source as string | null,
+    topHolders: getTopHolders(mint),
   };
 }
 
@@ -163,6 +215,20 @@ export function recordPool(p: { poolAddress: string; mint: string; quoteMint: st
 
 export function listWatchlist(): TokenRow[] {
   const rows = openDb().prepare("SELECT * FROM tokens ORDER BY assessed_at DESC").all() as Record<string, unknown>[];
+  const thRows = openDb().prepare("SELECT * FROM top_holders").all() as Record<string, unknown>[];
+  const thByMint = new Map<string, TopHoldersRow>(
+    thRows.map((r) => [
+      r.mint as string,
+      {
+        mint: r.mint as string,
+        holders: JSON.parse(r.holders_json as string),
+        top10ShareBps: r.top10_share_bps as number | null,
+        holderCount: r.holder_count as number,
+        source: r.source as string,
+        fetchedAt: r.fetched_at as string,
+      },
+    ]),
+  );
   return rows.map((row) => ({
     mint: row.mint as string,
     name: row.name as string | null,
@@ -178,6 +244,7 @@ export function listWatchlist(): TokenRow[] {
     price_usd: row.price_usd as string | null,
     price_fetched_at: row.price_fetched_at as string | null,
     price_source: row.price_source as string | null,
+    topHolders: thByMint.get(row.mint as string) ?? null,
   }));
 }
 
