@@ -32,6 +32,7 @@ Only Solana's own RPC can prove a mint authority is really revoked or a supply f
 
 ## Verify autonomy + grounding in 2 minutes (for judges)
 
+0. **No install? Open the frozen demo snapshot: https://jr11ikhsan.github.io/rugscout/** (data frozen 5 Dec 2026 ~01:06 WIB — 428 tokens, 3 PASS, 606 CoinGecko calls logged). Same dashboard, live-only buttons disabled; the live agent keeps running.
 1. `npm run serve` — the dashboard loads immediately; the first scout cycle starts 5 seconds later **on its own** and repeats every 5 minutes. Open the **"How it runs itself"** panel: it shows every recent cycle (started, discovered, candidates, PASS/FAIL), the time the agent has been running, and when the next cycle runs. Nobody pressed a button for those cycles.
 2. Pick any token card: every number carries its source endpoint + `fetched_at`. Open **Signals (CoinGecko vs Solana RPC)** — the two sources are shown side by side; when they disagree the token has **no score**.
 3. Open the **Decision log** tab: every verdict, its cycle id, timestamp and reasons. Open the **Daily brief** tab: the brief is generated from that log only — no invented numbers.
