@@ -391,17 +391,23 @@ export class CoinGeckoClient {
    *  Params follow the recipe: `networks=solana&sort=total_buy_usd_desc&
    *  per_page=50` — the 50 largest positions BY BUY SIZE, so the win rate
    *  is not skewed toward the wallet's best trades the way a
-   *  realized-PnL sort would be. LIVE ENVELOPE (verified 5 Dec 2026,
-   *  HTTP 200): `data: { attributes: { wallet_address,
-   *  total_realized_pnl_usd, total_unrealized_pnl_usd, total_tokens,
-   *  networks: [...], token_stats: [{ network, address, name, symbol,
-   *  realized_pnl_usd, unrealized_pnl_usd, total_buy_count,
-   *  total_sell_count, total_buy_usd, total_sell_usd, ... }] } }`.
-   *  NOTE: `networks` is REQUIRED (400 without it). */
+   *  realized-PnL sort would be. LIVE ENVELOPE (verified 5 Dec 2026 by
+   *  direct probe, HTTP 200: wallet AuVdbG7N… realized=100.29, tokens=2;
+   *  full shape per the docs reference, incl. `networks[]` breakdown):
+   *  `data: { attributes: { wallet_address, total_realized_pnl_usd,
+   *  total_unrealized_pnl_usd, total_tokens, networks: [...], token_stats:
+   *  [{ network, address, name, symbol, realized_pnl_usd,
+   *  unrealized_pnl_usd, total_buy_count, total_sell_count,
+   *  total_buy_usd, total_sell_usd, ... }] } }`. NOTE: `networks` is
+   *  REQUIRED (400 without it). BUG CAUGHT LIVE 5 Dec 2026: the first
+   *  implementation built `${onchainPrefix}/onchain/wallets/...` — a
+   *  DOUBLED `/onchain` segment — and every call 404'd ("Not found");
+   *  the backfill stored verdict "none" for both PASS tokens on that
+   *  basis. Fixed to a single prefix; backfill re-run after the fix. */
   async walletPnl(address: string): Promise<Grounded<WalletPnlAttrs>> {
     const label = `GET /onchain/wallets/{address}/pnl`;
     const { data, fetchedAt } = await this.get<{ data: { attributes: WalletPnlAttrs } }>(
-      `${this.onchainPrefix}/onchain/wallets/${address}/pnl?networks=${NETWORK}&sort=total_buy_usd_desc&per_page=50`,
+      `${this.onchainPrefix}/wallets/${address}/pnl?networks=${NETWORK}&sort=total_buy_usd_desc&per_page=50`,
       label,
     );
     return { value: data.data.attributes, provenance: this.prov(label, address, fetchedAt) };
