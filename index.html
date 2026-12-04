@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RugScout — autonomous Solana new-pool scout</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; line-height: 1.5; }
+  header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+  h1 { margin: 0; font-size: 1.8rem; } h1 span { color: #d97706; }
+  .sub { color: #666; margin: 4px 0 0; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+  .PASS { background: #dcfce7; color: #166534; } .FAIL { background: #fee2e2; color: #991b1b; }
+  .CONFLICT { background: #fef3c7; color: #92400e; } .NEEDS_REVIEW { background: #e0e7ff; color: #3730a3; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }
+  .stat { border: 1px solid #ddd; border-radius: 12px; padding: 12px 14px; }
+  .stat b { font-size: 1.6rem; display: block; }
+  .stat span { color: #666; font-size: .85rem; }
+  .card { border: 1px solid #ddd; border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+  .card.pass-card { border: 2px solid #16a34a; background: #f0fdf4; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; border: 1px solid #999; color: #333; }
+  .badge.on { background: #dcfce7; border-color: #16a34a; color: #166534; }
+  .badge.off { background: #f3f4f6; color: #666; }
+  .badge.keyless { background: #fef3c7; border-color: #d97706; color: #92400e; }
+  .badge.pro { background: #dcfce7; border-color: #16a34a; color: #166534; }
+  .spotlight { border: 2px solid #16a34a; background: #f0fdf4; border-radius: 12px; padding: 14px 16px; margin: 20px 0; }
+  .spotlight h2 { margin: 0 0 8px; font-size: 1.1rem; color: #166534; }
+  .holders { font-size: .85rem; margin-top: 8px; }
+  .holders table { border-collapse: collapse; width: 100%; }
+  .holders td, .holders th { border-bottom: 1px solid #ddd; padding: 3px 6px; text-align: left; font-size: .82rem; }
+  .holders td code { font-size: .75rem; }
+  .card h3 { margin: 0 0 4px; } .card code { font-size: .8rem; word-break: break-all; }
+  .meta { font-size: .82rem; color: #666; }
+  .reasons { margin: 8px 0 0; padding-left: 18px; font-size: .92rem; }
+  button { padding: 8px 16px; border-radius: 8px; border: 1px solid #999; background: none; cursor: pointer; font-size: .95rem; }
+  button:hover { background: #eee; }
+  pre { background: #111; color: #eee; padding: 14px; border-radius: 10px; overflow-x: auto; font-size: .85rem; white-space: pre-wrap; }
+  footer { margin-top: 32px; font-size: .85rem; color: #666; border-top: 1px solid #ddd; padding-top: 12px; }
+  .tabs button.active { background: #111; color: #fff; border-color: #111; }
+  #status { font-size: .85rem; color: #666; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🐕 Rug<span>Scout</span></h1>
+    <p class="sub">Autonomous scout of new Solana pools — CoinGecko data, cross-checked on Solana RPC. Research, monitor &amp; report only. It never moves funds.</p>
+    <div class="badges" id="badges"></div>
+  </div>
+  <div class="card" style="max-width:560px">
+    <b>Static snapshot</b> — data frozen 5 Dec 2026 ~01:06 WIB (428 tokens assessed · 3 PASS · 606 CoinGecko calls logged, 476 credits). The live agent keeps running; clone the repo and run <code>npm run serve</code> for live data. Research / monitoring / reporting only — it never moves funds.
+  </div>
+</header>
+
+<p id="status">Loading…</p>
+<div class="grid" id="stats"></div>
+<div class="card" id="autonomy"><p class="meta">Loading autonomy…</p></div>
+<div id="spotlight"></div>
+
+<div class="tabs">
+  <button class="active" onclick="showTab('watchlist',this)">Watchlist</button>
+  <button onclick="showTab('decisions',this)">Decision log</button>
+  <button onclick="showTab('brief',this)">Daily brief</button>
+</div>
+
+<section id="watchlist"></section>
+<section id="decisions" style="display:none"></section>
+<section id="brief" style="display:none"></section>
+
+<footer>
+  Data by CoinGecko API · Authorities, supply &amp; holder concentration verified via Solana RPC ·
+  Prices are from the deepest pool per token, not an aggregate of all pools ·
+  Trades are “≤300 last trades (24h)” per pool · “unknown” means unknown — never rounded to safe.
+  <br>Static snapshot — data frozen 5 Dec 2026 ~01:06 WIB. Live data: run the repo locally (<code>npm run serve</code>).
+  <br>Source: <a href="https://github.com/jr11ikhsan/rugscout">github.com/jr11ikhsan/rugscout</a>
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let cache = { watchlist: [], decisions: [], brief: null, status: null };
+
+async function load() {
+  const [status, wl, dec] = await Promise.all([
+    fetch('./status.json').then(r => r.json()),
+    fetch('./watchlist.json').then(r => r.json()),
+    fetch('./decisions.json').then(r => r.json()),
+  ]);
+  cache.status = status; cache.watchlist = wl.tokens || []; cache.decisions = dec.decisions || [];
+  const modeLabel = status.mode === 'keyless-geckoterminal' ? 'keyless (GeckoTerminal)' : status.mode;
+  const modeClass = status.mode === 'pro' ? 'pro' : status.mode === 'keyless-geckoterminal' ? 'keyless' : '';
+  $('badges').innerHTML =
+    `<span class="badge ${modeClass}">mode: ${esc(modeLabel)}</span>` +
+    `<span class="badge ${status.hasMegafilter ? 'on' : 'off'}">Megafilter: ${status.hasMegafilter ? 'ON' : 'OFF'}</span>` +
+    `<span class="badge ${status.hasTopHolders ? 'on' : 'off'}">Top Holders: ${status.hasTopHolders ? 'ON' : 'OFF'}</span>` +
+    `<span class="badge">Data by CoinGecko API</span>`;
+  $('status').textContent =
+    `Mode: ${status.mode} · Megafilter: ${status.hasMegafilter ? 'ON' : 'OFF (Analyst key needed)'} · ` +
+    `Top Holders: ${status.hasTopHolders ? 'ON' : 'OFF'} · Poll every ${status.pollMinutes} min · ` +
+    `CoinGecko calls logged: ${status.quota.totalCalls} (${status.quota.totalCredits} credits)`;
+  const counts = { PASS: 0, FAIL: 0, CONFLICT: 0, NEEDS_REVIEW: 0 };
+  cache.watchlist.forEach(t => { counts[t.verdict] = (counts[t.verdict] || 0) + 1; });
+  $('stats').innerHTML = ['PASS','FAIL','CONFLICT','NEEDS_REVIEW'].map(v =>
+    `<div class="stat"><b>${counts[v] || 0}</b><span>${v === 'NEEDS_REVIEW' ? 'needs review' : v.toLowerCase()} tokens</span></div>`).join('') +
+    `<div class="stat"><b>${cache.watchlist.length}</b><span>tokens assessed</span></div>` +
+    `<div class="stat"><b>${cache.decisions.length}</b><span>decisions logged</span></div>`;
+  const passed = cache.watchlist.filter(t => t.verdict === 'PASS');
+  $('spotlight').innerHTML = passed.length
+    ? `<div class="spotlight"><h2>✅ Passed tokens — cleared every check (${passed.length})</h2>` +
+      passed.map(t => `<div><b>${esc(t.symbol || '?')}</b> <b>${t.score}/100</b> · GT ${t.gt_score == null ? 'n/a' : t.gt_score.toFixed(1)} · <code>${esc(t.mint)}</code> — ${esc(t.reasons[0] || '')}</div>`).join('') +
+      `</div>`
+    : '';
+  // Autonomy proof: the schedule, the last runs, the next run — the agent
+  // works on its own; nobody pressed a button for these cycles.
+  const cycles = status.cycles || [];
+  const last = cycles[0];
+  let nextLine = '';
+  if (last) nextLine = 'Frozen snapshot — the live agent polls every ' + status.pollMinutes + ' min.';
+  $('autonomy').innerHTML =
+    `<h3 style="margin:0 0 4px">🤖 How it runs itself — no operator, no chat prompt</h3>` +
+    `<div class="meta">Running since ${status.firstCycleAt ? esc(status.firstCycleAt) : '—'} · ${cycles.length} recent cycle(s) shown · ${esc(nextLine)}</div>` +
+    (cycles.length
+      ? `<table class="holders" style="margin-top:8px"><tr><th>Cycle</th><th>Started</th><th>Discovered</th><th>Candidates</th><th>PASS</th><th>FAIL</th><th>Needs review</th><th>Mode</th></tr>` +
+        cycles.map(c => `<tr><td><code>${esc(String(c.cycle_id).slice(0, 8))}</code></td><td>${esc(c.started_at || '')}</td><td>${c.discovered ?? 0}</td><td>${c.candidates ?? 0}</td><td>${c.passed ?? 0}</td><td>${c.failed ?? 0}</td><td>${c.needs_review ?? 0}</td><td>${esc(c.mode || '')}</td></tr>`).join('') +
+        `</table>`
+      : '<p class="meta">No cycles yet — start the server and the first cycle runs 5 seconds later.</p>');
+  renderWatchlist(); renderDecisions();
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  ['watchlist','decisions','brief'].forEach(t => $(t).style.display = t === name ? '' : 'none');
+  if (name === 'brief') loadBrief();
+}
+
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function renderWatchlist() {
+  if (!cache.watchlist.length) { $('watchlist').innerHTML = '<p>No tokens assessed yet — run a scout cycle.</p>'; return; }
+  $('watchlist').innerHTML = cache.watchlist.map(t => {
+    const th = t.topHolders;
+    const holdersHtml = th
+      ? `<div class="holders"><b>Top Holders (CoinGecko, Analyst)</b> — top-10 ${th.top10ShareBps == null ? 'uncomputable' : (th.top10ShareBps / 100).toFixed(1) + '% of supply'} (excl. pool accounts) · ${th.holderCount} holders listed (Solana max 40) · via ${esc(th.source)} · ${esc(th.fetchedAt)}
+        <table><tr><th>#</th><th>Holder address</th><th>Share</th></tr>${th.holders.slice(0, 10).map((h, i) => `<tr><td>${i + 1}</td><td><code>${esc(h.address)}</code></td><td>${esc(h.percentage)}%</td></tr>`).join('')}</table></div>`
+      : `<div class="meta">Top Holders: not fetched (Analyst key needed — Top Holders flag OFF). Concentration from Solana RPC / CoinGecko distribution instead.</div>`;
+    return `
+    <article class="card${t.verdict === 'PASS' ? ' pass-card' : ''}">
+      <h3>${esc(t.symbol || '?')} <span class="pill ${t.verdict}">${t.verdict}</span> ${t.score === null ? '<span class="meta">no final score</span>' : `<b>${t.score}/100</b>`}</h3>
+      <div>${esc(t.name || 'Unnamed token')} · <code>${esc(t.mint)}</code></div>
+      <div class="meta">Price: ${t.price_usd ? '$' + esc(t.price_usd) : 'unknown'}${t.price_fetched_at ? ` · via ${esc(t.price_source || '')} · ${esc(t.price_fetched_at)}` : ''}</div>
+      <div class="meta">GT Score: ${t.gt_score == null ? 'n/a' : t.gt_score.toFixed(1)} · Honeypot: <b>${esc(t.honeypot ?? 'unknown')}</b> · Assessed: ${esc(t.assessed_at)}</div>
+      <div class="meta">Momentum: ${t.momentum ? `<b>${t.momentum.momentumScore}/100</b> · buyers ${t.momentum.buyShare == null ? 'n/a' : (t.momentum.buyShare * 100).toFixed(0) + '%'} of unique traders (1h+6h) · last-hour volume ${t.momentum.accel == null ? 'n/a' : t.momentum.accel.toFixed(2) + '×'} its 24h average · ${esc(t.momentum.source)} @ ${esc(t.momentum.fetchedAt)}` : 'not measured (no trades in pool data)'}</div>
+      <div class="meta">Smart money: ${t.smartMoney ? `<b>${esc(t.smartMoney.verdict)}</b> — ${esc(t.smartMoney.text)} · ${t.smartMoney.stillHolding} of ${t.smartMoney.realTraders} real top traders still holding (${t.smartMoney.scanned} scanned, ${t.smartMoney.likelyBots} likely bots + ${t.smartMoney.neverBought} never-bought skipped) · ${esc(t.smartMoney.source)} @ ${esc(t.smartMoney.fetchedAt)}` : 'not measured (PASS-only, Analyst mode)'}</div>
+      <ul class="reasons">${t.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+      ${holdersHtml}
+      <details><summary class="meta">Signals (CoinGecko vs Solana RPC)</summary><pre>${esc(JSON.stringify(t.signals, null, 2))}</pre></details>
+      <button onclick="showContext('${t.mint}')">Show pool context (OHLCV + trades)</button>
+      <div id="ctx-${t.mint}"></div>
+    </article>`;
+  }).join('');
+}
+
+function renderDecisions() {
+  if (!cache.decisions.length) { $('decisions').innerHTML = '<p>No decisions yet.</p>'; return; }
+  $('decisions').innerHTML = cache.decisions.map(d => {
+    const reasons = JSON.parse(d.reasons_json || '[]');
+    return `<div class="card"><b>${esc(d.mint.slice(0,12))}…</b> <span class="pill ${d.verdict}">${d.verdict}</span> ${d.score === null ? '' : d.score + '/100'}
+      <span class="meta"> · cycle ${esc(d.cycle_id)} · ${esc(d.decided_at)}</span>
+      <ul class="reasons">${reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`;
+  }).join('');
+}
+
+async function loadBrief() {
+  const b = await fetch('./brief.json').then(r => r.json());
+  $('brief').innerHTML = `<pre>${esc(b.markdown || '')}</pre>`;
+}
+
+async function showContext(mint) {
+  const el = $('ctx-' + mint);
+  el.innerHTML = '<p class="meta">Pool context (OHLCV + trades) needs the live server — clone the repo and run <code>npm run serve</code>. This is a frozen snapshot.</p>';
+}
+
+async function runCycle() { return; /* static snapshot — disabled */ }
+async function refreshPrices() { return; /* static snapshot — disabled */ }
+load().then(() => {
+  // Deep links (also used for screenshots): ?tab=watchlist|decisions|brief
+  // and ?token=<mint> to auto-open that token's pool context.
+  const q = new URLSearchParams(location.search);
+  const tab = q.get('tab');
+  if (tab && ['watchlist', 'decisions', 'brief'].includes(tab)) {
+    const needle = tab === 'decisions' ? 'decision' : tab;
+    const btn = [...document.querySelectorAll('.tabs button')].find(b => b.textContent.toLowerCase().includes(needle));
+    if (btn) showTab(tab, btn);
+  }
+  const mint = q.get('token');
+  if (mint) showContext(mint);
+});
+setInterval(load, 30000);
+</script>
+</body>
+</html>

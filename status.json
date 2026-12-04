@@ -1,0 +1,138 @@
+{
+  "product": "RugScout",
+  "mode": "pro",
+  "hasMegafilter": true,
+  "hasTopHolders": true,
+  "solanaRpc": "https://api.mainnet-beta.solana.com",
+  "pollMinutes": 5,
+  "thresholds": {
+    "minGtScore": 50,
+    "maxTop10ShareBps": 5000,
+    "minReserveUsd": 1000
+  },
+  "attribution": "Data by CoinGecko API",
+  "cycles": [
+    {
+      "cycle_id": "8e65f899",
+      "started_at": "2026-12-04T18:03:18.261Z",
+      "finished_at": "2026-12-04T18:05:03.973Z",
+      "discovered": 20,
+      "candidates": 16,
+      "passed": 0,
+      "failed": 16,
+      "conflicts": 0,
+      "needs_review": 0,
+      "skipped_already_assessed": 1,
+      "credits_used": 23,
+      "mode": "pro"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "started_at": "2026-12-04T17:58:18.262Z",
+      "finished_at": "2026-12-04T18:00:32.850Z",
+      "discovered": 20,
+      "candidates": 17,
+      "passed": 0,
+      "failed": 15,
+      "conflicts": 0,
+      "needs_review": 0,
+      "skipped_already_assessed": 0,
+      "credits_used": 22,
+      "mode": "pro"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "started_at": "2026-12-04T17:53:18.647Z",
+      "finished_at": "2026-12-04T17:55:41.561Z",
+      "discovered": 20,
+      "candidates": 16,
+      "passed": 1,
+      "failed": 15,
+      "conflicts": 0,
+      "needs_review": 0,
+      "skipped_already_assessed": 0,
+      "credits_used": 24,
+      "mode": "pro"
+    },
+    {
+      "cycle_id": "a3015921",
+      "started_at": "2026-12-04T17:48:18.218Z",
+      "finished_at": "2026-12-04T17:49:35.723Z",
+      "discovered": 20,
+      "candidates": 17,
+      "passed": 0,
+      "failed": 17,
+      "conflicts": 0,
+      "needs_review": 0,
+      "skipped_already_assessed": 0,
+      "credits_used": 23,
+      "mode": "pro"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "started_at": "2026-12-04T17:43:18.194Z",
+      "finished_at": "2026-12-04T17:44:36.373Z",
+      "discovered": 20,
+      "candidates": 15,
+      "passed": 0,
+      "failed": 15,
+      "conflicts": 0,
+      "needs_review": 0,
+      "skipped_already_assessed": 1,
+      "credits_used": 23,
+      "mode": "pro"
+    }
+  ],
+  "firstCycleAt": "2026-12-04T11:28:30.393Z",
+  "quota": {
+    "totalCalls": 606,
+    "totalCredits": 476,
+    "byEndpoint": [
+      {
+        "endpoint": "GET /networks/solana/tokens/{address}/info",
+        "calls": 458,
+        "credits": 347
+      },
+      {
+        "endpoint": "GET /simple/networks/solana/token_price/{addresses}",
+        "calls": 82,
+        "credits": 81
+      },
+      {
+        "endpoint": "GET /networks/solana/tokens/multi/{addresses}",
+        "calls": 29,
+        "credits": 21
+      },
+      {
+        "endpoint": "GET /onchain/pools/megafilter",
+        "calls": 22,
+        "credits": 22
+      },
+      {
+        "endpoint": "GET /networks/solana/new_pools",
+        "calls": 8,
+        "credits": 0
+      },
+      {
+        "endpoint": "GET /networks/solana/tokens/{address}/top_holders",
+        "calls": 2,
+        "credits": 2
+      },
+      {
+        "endpoint": "GET /networks/solana/pools/{address}/trades",
+        "calls": 2,
+        "credits": 1
+      },
+      {
+        "endpoint": "GET /networks/solana/pools/{address}/ohlcv/{timeframe}",
+        "calls": 2,
+        "credits": 1
+      },
+      {
+        "endpoint": "GET /networks/solana/tokens/{address}/top_traders",
+        "calls": 1,
+        "credits": 1
+      }
+    ]
+  }
+}

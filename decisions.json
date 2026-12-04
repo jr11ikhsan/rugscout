@@ -1,0 +1,904 @@
+{
+  "decisions": [
+    {
+      "cycle_id": "8e65f899",
+      "mint": "EjFVRAg1NzRnLmKyZkKFvqPRs3DZzdvEXerSrXMHoDsc",
+      "pool_address": "6HBuRfphjWJnE4wFcAs8MJBPoLuh68Tbt3B1F7b1rjsD",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 6.4 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 97/100: buyers were 77% of unique traders (1h+6h), last-hour volume 32.31× its 24h average, price +26.0% over 6h.\"]",
+      "decided_at": "2026-12-04T18:05:02.688Z"
+    },
+    {
+      "cycle_id": "8e65f899",
+      "mint": "9SQT1eq95AmhyShLGFqtM69bjVdDWne3ZWwT3XFwvpzL",
+      "pool_address": "7y9r3Vpkavx3w78wwFcR2cdvXA1xL6bGnHRzXWswDf4e",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 65/100: buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price 0.0% over 6h.\"]",
+      "decided_at": "2026-12-04T18:04:59.385Z"
+    },
+    {
+      "cycle_id": "8e65f899",
+      "mint": "HSSv9xz8RLx64UFTrNa4L22q68rYU1FRfGTXFtzDpump",
+      "pool_address": "FB8ZtfV37wb4DhbUDotZG3nDdx36ZAmmP3TW2SRTruk2",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 1.56%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 55/100 (neutral): buyers were 54% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -32.1% over 6h.\"]",
+      "decided_at": "2026-12-04T18:04:56.568Z"
+    },
+    {
+      "cycle_id": "8e65f899",
+      "mint": "J2KV52GUDjGawGWY1aSivJF2rGRbCxRZPp5QmYqrhHsh",
+      "pool_address": "A67BqYkWZZ2gABGS4YjiQkhTt8QPnh7Qv9e4REWuYYZv",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 61/100: buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -8.1% over 6h.\"]",
+      "decided_at": "2026-12-04T18:04:53.824Z"
+    },
+    {
+      "cycle_id": "8e65f899",
+      "mint": "J1J1RPXa33kBwHvBFjXQu1f5PvGmx8gSLrQdgUDLpump",
+      "pool_address": "6vd6Xk59PFDBHky6qMuBauMv9igXhYPiDT37Jy6NEHq3",
+      "verdict": "FAIL",
+      "score": 15,
+      "reasons_json": "[\"FAIL — GT Score 49.5 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 35.1%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 58/100 (neutral): buyers were 56% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -55.7% over 6h.\"]",
+      "decided_at": "2026-12-04T18:04:50.952Z"
+    },
+    {
+      "cycle_id": "8e65f899",
+      "mint": "DGF1CJQepuNbXmkk2zKHRTEytBwdEuiasabPnWKtpump",
+      "pool_address": "7vqSTbyunL3b8QhMzJ1H9Y8GiwtGXa8xFd2T2WZ3DNkM",
+      "verdict": "FAIL",
+      "score": 15,
+      "reasons_json": "[\"FAIL — GT Score 45.5 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 67/100: buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +3.6% over 6h.\"]",
+      "decided_at": "2026-12-04T18:04:47.890Z"
+    },
+    {
+      "cycle_id": "8e65f899",
+      "mint": "7xAVpAAuhrYiABrAGj11JtWFie684X97iwyqKjonpump",
+      "pool_address": "BqasubKcppSuct2pGhcSnJQdFYakuuUHSoYwpUP1MCeR",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 4.36%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 82/100: buyers were 61% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +5.2% over 6h.\"]",
+      "decided_at": "2026-12-04T18:04:45.447Z"
+    },
+    {
+      "cycle_id": "8e65f899",
+      "mint": "HsnkqJD9sdr1D2nhT6oCMzU5CEV1eTErjvLt5m85ZoPd",
+      "pool_address": "7j2REkeSFFZjsTsgYnjmfJcF6EErMb51ciegBXA6AekS",
+      "verdict": "FAIL",
+      "score": 14,
+      "reasons_json": "[\"FAIL — GT Score 44.2 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 9.52%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 68/100: buyers were 53% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -0.8% over 6h.\"]",
+      "decided_at": "2026-12-04T18:04:42.840Z"
+    },
+    {
+      "cycle_id": "8e65f899",
+      "mint": "EJ6T4eSu19ePR9dm4gXVkqGAz94iUe8Lt9KmHZARpump",
+      "pool_address": "BhimjCCDd5g8NpAaZa97GQnwCN6vj9YUPzyGGFvRV2df",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0.95%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 80/100: buyers were 57% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +12.0% over 6h.\"]",
+      "decided_at": "2026-12-04T18:04:39.940Z"
+    },
+    {
+      "cycle_id": "8e65f899",
+      "mint": "3m4JnZmUWSfQpW3wARbsfhiotR7sFyStWrrwZRxxzcyh",
+      "pool_address": "DudNWhzfUrYhQg3g8fzKT3zDY96v8BaZGA4THiojRpHz",
+      "verdict": "FAIL",
+      "score": 8,
+      "reasons_json": "[\"FAIL — GT Score 37.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 90/100: buyers were 75% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +11.9% over 6h.\"]",
+      "decided_at": "2026-12-04T18:04:37.286Z"
+    },
+    {
+      "cycle_id": "8e65f899",
+      "mint": "HzToVjBDGtVGuYQsb7X5uiq4UewBXYnmgH4SzPoFpump",
+      "pool_address": "AKhuwxnhz4U7cN8MA3eeUMtnjjmS2VfSFfQjDAgbzPgR",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 35.1 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 36.97%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 52/100 (neutral): buyers were 52% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -82.2% over 6h.\"]",
+      "decided_at": "2026-12-04T18:04:34.238Z"
+    },
+    {
+      "cycle_id": "8e65f899",
+      "mint": "2Zr3ouePzvu7cawdKVfygEQr6UVtMqd3XjwuaLYhpump",
+      "pool_address": "13Tz4wWXfBLpj76nYvEWCpTSPFQj72HnAoScs9sexiVt",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation ?%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 80/100: buyers were 56% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +14.8% over 6h.\"]",
+      "decided_at": "2026-12-04T18:04:31.589Z"
+    },
+    {
+      "cycle_id": "8e65f899",
+      "mint": "79PZmJDdG8TXBGDahRgMFc3VT9mg237ZbCWVA85bpump",
+      "pool_address": "ovR1shboGmnH6K87e6P2BjB8rbRKJs9qJQakLGejXsn",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0.82%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"−5 — momentum 40/100: buyers were 42% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -32.0% over 6h.\"]",
+      "decided_at": "2026-12-04T18:04:29.368Z"
+    },
+    {
+      "cycle_id": "8e65f899",
+      "mint": "FYf9cGkZiNokmQYdWJ6adgEyjcPqyq3oXK66pWYWpump",
+      "pool_address": "7Bp35A5MWmZi9ZVAr4MaEAkNoHXgWVFLYuLCYYrZ34oW",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 9.52%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 83/100: buyers were 67% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -3.4% over 6h.\"]",
+      "decided_at": "2026-12-04T18:04:26.136Z"
+    },
+    {
+      "cycle_id": "8e65f899",
+      "mint": "BDYJETDZWnKyJwZ9R7azZbnVLWcWsxXEX6m1p7M8pump",
+      "pool_address": "ELSdEpyzrzhF8SY8kMenoFcAWC4hv77yqwHyXpXbsork",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 2.47%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 59/100 (neutral): buyers were 53% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -22.6% over 6h.\"]",
+      "decided_at": "2026-12-04T18:04:23.439Z"
+    },
+    {
+      "cycle_id": "8e65f899",
+      "mint": "BrMF5rqruEfhC1qsY8mVmFh7vBjD7g8ND6x2sCEDpump",
+      "pool_address": "5wKgsigvMsU4dh9ojgQAiTe93x94untWtzgbXjCjKhtg",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation ?%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 96/100: buyers were 67% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +24.7% over 6h.\"]",
+      "decided_at": "2026-12-04T18:04:19.182Z"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "mint": "4AsNKN8aGp7WBPFEiVGp1GGsJE9EU6LyhJAqEEiBpump",
+      "pool_address": "9ejNKgAqW7FqLDQJbVQ3X5DrCDZjr4QeumUUQgrzWjQx",
+      "verdict": "FAIL",
+      "score": 14,
+      "reasons_json": "[\"FAIL — GT Score 44.2 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 1.06%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 76/100: buyers were 58% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +0.4% over 6h.\"]",
+      "decided_at": "2026-12-04T18:00:29.442Z"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "mint": "9UvShNCyQC1fE8ReTdAm9vnXnA5udtphzPvJTWDdpump",
+      "pool_address": "4RZfAGCJ2PRQc3e7xmvvGzMzaPbj2xdaKBGUtjXkxcaa",
+      "verdict": "FAIL",
+      "score": 13,
+      "reasons_json": "[\"FAIL — GT Score 42.9 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 8.99%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 72/100: buyers were 53% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +6.7% over 6h.\"]",
+      "decided_at": "2026-12-04T18:00:20.660Z"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "mint": "D2oGcHTQjrbUpqtRgfwa221xo621LAdVNsZfLfpcpump",
+      "pool_address": "9YRunL2CAftSFbJJFDSZ94MAryNteAgW8G45vZ2WN6Nq",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 1.38%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 80/100: buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +73.1% over 6h.\"]",
+      "decided_at": "2026-12-04T18:00:17.073Z"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "mint": "4xzcYE3Af1ifaK7aWiF1YnHmbV7AwWtfCdJ2d7Evpump",
+      "pool_address": "8UqbYVExatrnVkMmEDYspn4BbY6F8RLPuHQpB55kJqQd",
+      "verdict": "FAIL",
+      "score": 13,
+      "reasons_json": "[\"FAIL — GT Score 42.9 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 1.16%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 70/100: buyers were 60% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -19.1% over 6h.\"]",
+      "decided_at": "2026-12-04T18:00:14.436Z"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "mint": "EcBDm4YSENFLDh27j3m642vQjHUWcEfGLNJzjQu2pump",
+      "pool_address": "G6Hcf3z8E54vD6cEW4unJE4reJfpYaFUXReAuAaAs8vt",
+      "verdict": "FAIL",
+      "score": 10,
+      "reasons_json": "[\"FAIL — GT Score 40.3 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 1.44%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 80/100: buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +49.3% over 6h.\"]",
+      "decided_at": "2026-12-04T18:00:11.636Z"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "mint": "F7g3LLXbxfc6PNQGqYLLph3brwY9CPQGwjN2qR8Dpump",
+      "pool_address": "6ntY2PcdER2N296L1x718KD5yGcSnF3EByn2g5dpLCrU",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 1.45%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 76/100: buyers were 57% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +3.8% over 6h.\"]",
+      "decided_at": "2026-12-04T18:00:08.247Z"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "mint": "DtEmyVGcGaEWzHv9Aeo4kZazWsmYLzGsvWDbnuw4pump",
+      "pool_address": "8mHZgpjQ68ddASgpvcYwXQcVWZNDjBW4sJKaUp1tBvQy",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 76/100: buyers were 60% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -4.7% over 6h.\"]",
+      "decided_at": "2026-12-04T18:00:05.476Z"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "mint": "3ApkhPxLqp8SWSP7H8cFAGeLefKByHq8uRRbnB4NeiJF",
+      "pool_address": "2Aw7Re595VpxK6UeVq6sACcQQhRP5ir8f98wUBuimhtU",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0.05%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 72/100: buyers were 54% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +2.5% over 6h.\"]",
+      "decided_at": "2026-12-04T18:00:02.936Z"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "mint": "J7QqnsMvLXeCw4DifCcLqSdXjddMckFdhu2SZDUrEUDG",
+      "pool_address": "87WniMKoLqvd8ZaHEoxs7wFzG7VsgszzBB4UyBre9VuC",
+      "verdict": "FAIL",
+      "score": 17,
+      "reasons_json": "[\"FAIL — GT Score 47.0 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — developer still holds 100.0% of supply.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 88/100: buyers were 92% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +7.7% over 6h.\"]",
+      "decided_at": "2026-12-04T17:59:59.851Z"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "mint": "2narAVivqoj5VYLw9rHovbxPSMQWofb1FoWqTTxBpump",
+      "pool_address": "6EQ5ioVGrtuwDnzgwZSaQKwXKoZiHymMz8HW8h7G8QFn",
+      "verdict": "FAIL",
+      "score": 10,
+      "reasons_json": "[\"FAIL — GT Score 40.3 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation -1.26%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 71/100: buyers were 62% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -19.8% over 6h.\"]",
+      "decided_at": "2026-12-04T17:59:57.155Z"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "mint": "Ap33V5D7EM3JAeoVhkDC3Wg96BASaTxpwYEG3EGnSFvn",
+      "pool_address": "2ZVd323CqvbiJVKzo7Pwp9TRwtMq3KEx2Xr12s9NB1mv",
+      "verdict": "FAIL",
+      "score": 24,
+      "reasons_json": "[\"FAIL — GT Score 44.4 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 90/100: buyers were 89% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +11.0% over 6h.\"]",
+      "decided_at": "2026-12-04T17:59:54.256Z"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "mint": "8wK6rchgadqDEeVNKruGeKKvJYJZnNUuugmLPG4Ppump",
+      "pool_address": "AMeAp2UXfVPwFP1tUwMYXgDrZ2KqUfYqR5ryacJHCVbd",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 6.16%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 100/100: buyers were 75% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +116.6% over 6h.\"]",
+      "decided_at": "2026-12-04T17:59:48.938Z"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "mint": "D3wjJukVgH224NZQ6GdnfGEHgivGUh5gryDCDMunpump",
+      "pool_address": "FooKefj1XhoDD7harj2DXBiMg3Vni2bAiSs9o73dpq2r",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 7.07%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 47/100 (neutral): buyers were 48% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -40.0% over 6h.\"]",
+      "decided_at": "2026-12-04T17:59:45.707Z"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "mint": "ErUpyCvcTyMMdptn8iMfkSZKZguXapA1T6j3Mz1epump",
+      "pool_address": "HSvwm9KwBRvE62jQ2g1A7Unt4jEyLcjFWkgSwUpERTe3",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation -42.59%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 70/100: buyers were 78% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -71.6% over 6h.\"]",
+      "decided_at": "2026-12-04T17:59:41.740Z"
+    },
+    {
+      "cycle_id": "92b945c9",
+      "mint": "8ZpZHvgy82CVekSq6TbhCsuf5rrVZW9VC784xsNypump",
+      "pool_address": "8VrKBFHSzMGMYa5o2cG9StfwB4bZSPAhRyj3nB4iovdJ",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 15.82%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 82/100: buyers were 60% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +9.0% over 6h.\"]",
+      "decided_at": "2026-12-04T17:58:26.658Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "HDTsUEVZzTenPbe9LMa7ryppSPDtYgi2CWEfyHveiWFb",
+      "pool_address": "FkPAJitv7sqLYfCGfqjuVApRF2PnBxdPBKQKDpoDacsv",
+      "verdict": "FAIL",
+      "score": 23,
+      "reasons_json": "[\"FAIL — GT Score 42.9 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 92/100: buyers were 93% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +14.9% over 6h.\"]",
+      "decided_at": "2026-12-04T17:55:36.469Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "A8MLtZQ4XQErBaBrTfbcCEoEVkSpjoMXrWTtE1gxpump",
+      "pool_address": "2JdAVp8ufZwHk9mUfTNVohA94rCKRtkHaSkFisXZtsiq",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 9.85%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 54/100 (neutral): buyers were 53% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -32.4% over 6h.\"]",
+      "decided_at": "2026-12-04T17:55:32.569Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "k8nudNZYjZrk1ddmTeYSPwh4BKj2xneViwMYRHQpump",
+      "pool_address": "GC4mQB7BBVbGguSEzqPBdzKEs1bEqqkeL98TipvJjt6D",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 63/100: buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -4.3% over 6h.\"]",
+      "decided_at": "2026-12-04T17:55:28.861Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "5MwByHK7aaQ1bXKJU7RiPKErBrUsa5FmWLbYevvkpump",
+      "pool_address": "BKFBu5qCATGoGMTXxeHcE67FnCY2xT8uNPRP3RqzwPfT",
+      "verdict": "PASS",
+      "score": 23,
+      "reasons_json": "[\"PASS — score 23/100: GT Score 52.7, mint+freeze authorities revoked on-chain, honeypot unknown.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — developer still holds 99.86% of supply.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 85/100: buyers were 85% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +0.0% over 6h.\",\"No profitable top traders to follow in ACR.\",\"0 of 0 real top traders hold this token now (0 likely bots + 0 never-bought skipped).\"]",
+      "decided_at": "2026-12-04T17:55:25.280Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "6VrFAtvd1q9VRJWH9Dr6nwdM6wVDjCoyvbxHHoyHpump",
+      "pool_address": "AHgrjZvaqSD9kufBaQo8k3gmhuUif49RYJnPHPCT8BAU",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 46/100 (neutral): buyers were 47% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -35.0% over 6h.\"]",
+      "decided_at": "2026-12-04T17:55:19.954Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "CodkhLEV3irY9c1Ec7hePcZ9NAEXjaBLY9oTSKNWCfGJ",
+      "pool_address": "DPXvajMgMxFdEHZCS2wqNu5oyvpdhY11yQe3DKvwU9fs",
+      "verdict": "FAIL",
+      "score": 5,
+      "reasons_json": "[\"FAIL — GT Score 24.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 70/100: buyers were 69% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -100.0% over 6h.\"]",
+      "decided_at": "2026-12-04T17:55:16.952Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "J7TSVtkD3a4LKH7bwyWqz9FYfzKze17xsgFFRCMpCgBp",
+      "pool_address": "47dt7ATDxz5xDZieLpoNWcwS8WN8wC14k3YyC9efMqM5",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 3.96%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 75/100: buyers were 63% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -15.8% over 6h.\"]",
+      "decided_at": "2026-12-04T17:55:13.538Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "43E4deUjRQBPHQopaNv1iJnR2SMARsyEQeaLg9fGGBxV",
+      "pool_address": "8CWvQHazhWR81T5jTMwTNo3xV4eK5NqreUwcfyfYvpHn",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 23.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 4.69%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 82/100: buyers were 51% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +47.2% over 6h.\"]",
+      "decided_at": "2026-12-04T17:55:09.960Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "C57t81BinfkVsNWXv5t1kRNT3H1kYmGZMKaPh3Unpump",
+      "pool_address": "6rrgmdwbKuUZxKRAYBt1ts1sPr51eqP6xcZi8vEQ75DV",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0.23%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 58/100 (neutral): buyers were 41% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +9.7% over 6h.\"]",
+      "decided_at": "2026-12-04T17:55:06.469Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "BzYd4WtQZenjiJtTdsgqdntDqRY3oyE2a2dQoJ62pump",
+      "pool_address": "7d1vu52ARYTFoDKhhnR3FKpyzhDx3Y1KaXNzC1UDEXhS",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"−5 — momentum 39/100: buyers were 33% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -12.8% over 6h.\"]",
+      "decided_at": "2026-12-04T17:55:02.763Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "53eRRwGhXXkNbkhNT9oj93UnBYHzjhQCiJcPE9WEpump",
+      "pool_address": "6ybnUvyY62pBHVRJodv6FrVBtGUVcSXifwHRethXNhe6",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 45.82%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 71/100: buyers were 54% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +3.6% over 6h.\"]",
+      "decided_at": "2026-12-04T17:54:59.069Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "DiJvMwuQa5dukLk6pamebh47dASTH41YAEsxwTr8pump",
+      "pool_address": "75tVkfsgMDJq78LvwdkHGugLdrc3e43AaoRCj8nkVn4L",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 2.01%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 63/100: buyers were 59% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -29.9% over 6h.\"]",
+      "decided_at": "2026-12-04T17:54:54.148Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "28TKtMuHxCbAi3zTbwphy2drQ6qoTNo1DQG7YnoHpump",
+      "pool_address": "GbRg2P6eUJ3ZSR5HokjyGHutfCcxEnpKnB4UhKaJdyLP",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 65/100: buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +0.3% over 6h.\"]",
+      "decided_at": "2026-12-04T17:54:48.004Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "EvLds6ha1JipSXMWbY2zzoFEttRR74L72UhpSd6mpump",
+      "pool_address": "HViab6ZEabGB4GNGkZmRBJjDbYdgkfGdyjNt4wkV5288",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 5.44%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 87/100: buyers were 67% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +4.9% over 6h.\"]",
+      "decided_at": "2026-12-04T17:54:42.976Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "HZQqBzkjyjHJe4fBt5Ttson15D7ARK6sgTgNxT2Jpump",
+      "pool_address": "6ZeKVSMa3DrfsZ7BQY4b1TkPASfFS4pSk9TsfYn1Kzie",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 7.89%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 72/100: buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +14.8% over 6h.\"]",
+      "decided_at": "2026-12-04T17:54:38.136Z"
+    },
+    {
+      "cycle_id": "04ea2140",
+      "mint": "AWbm8YMGke8eJ4PiXcMDX6HgPXT5vn2U88biCwZwpump",
+      "pool_address": "DfD9q3VVEFu3FfyWBBvFwxaLNvtHmPfrUZC2LXDJN9VV",
+      "verdict": "FAIL",
+      "score": null,
+      "reasons_json": "[\"FAIL — token flagged NSFW by CoinGecko; excluded from the watchlist.\"]",
+      "decided_at": "2026-12-04T17:53:27.947Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "E8fpdPReuqZ4uFFR7HAdSooJmNWDsQqCcgTkTEkSXvQk",
+      "pool_address": "72FPFNSDzzJuxXfXxEAJrGpQY67k3qEEQnXqwQubkoiv",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 66/100: buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +3.2% over 6h.\"]",
+      "decided_at": "2026-12-04T17:49:34.320Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "Ca6XyAH8MybtZkveF2bPERKt5Cxrqb2DHPAq1h5Dpump",
+      "pool_address": "4QNcS1AqLmhCZvGi7F9N6uy5mNZMPWMmA1g9au1cbJ28",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 21.25%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 100/100: buyers were 74% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +38.9% over 6h.\"]",
+      "decided_at": "2026-12-04T17:49:31.309Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "2cG8jXXDbC2ghAa62B6rpfTrWfJ8QsUsHeoERrE3pump",
+      "pool_address": "AqD2Uk3YRv6xaLWEqQDjDKG16kGT5KWWYgtv9DnAzFTp",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 65/100: buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +0.0% over 6h.\"]",
+      "decided_at": "2026-12-04T17:49:28.508Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "CLxK9eyqg8oqrbd3CcxqaF1AvBdr3xyKmU3xq6nr3xEa",
+      "pool_address": "GfWGPpQjviYTtBk1vSxY2wYmwbTBzDckpvqJsHNLUbV2",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 23.9 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 99.38%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 89/100: buyers were 80% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +9.9% over 6h.\"]",
+      "decided_at": "2026-12-04T17:49:26.154Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "6pikdRR9wWh1npMSSKNsTat1RZLGKuTnAxNHQ5KeiENA",
+      "pool_address": "9zx32H87tNj3kcnyP8dQoLUgteXRFXSMbRUpjqm5Xq52",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0.01%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 82/100: buyers were 67% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -6.3% over 6h.\"]",
+      "decided_at": "2026-12-04T17:49:23.166Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "3AkRGkig8CTT12XcWkfnvLwb9bqRVGvtmKbeFqKtTqYU",
+      "pool_address": "CYoAAsrie1572PKpuzmJMXCKWpdmaUFQkKXdWYoN82p6",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 1.06%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 56/100 (neutral): buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -19.8% over 6h.\"]",
+      "decided_at": "2026-12-04T17:49:20.186Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "Cz4DBQxiFmAGoJ9bmQp3Cfntgy1uLfJ1ukrfEPZjsx8g",
+      "pool_address": "FTtbHg3rDVpBMiwWHMULZeJwFDaXHGPzDEunuy1QZcdi",
+      "verdict": "FAIL",
+      "score": 2,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 87/100: buyers were 88% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +4.9% over 6h.\"]",
+      "decided_at": "2026-12-04T17:49:16.992Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "E2xzLkkftSDabyCkgnFQjFkWSSPKhJxTSMmgn6TYpump",
+      "pool_address": "48rUickw64bkyz1sbTuxhvbt9cYsCmhReB4z313hA4gn",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 10.34%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 66/100: buyers were 52% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -5.3% over 6h.\"]",
+      "decided_at": "2026-12-04T17:49:14.515Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "HvxvQvpzM7Udtgyjedf746YmdLiDtaVUu2AYKhxGpump",
+      "pool_address": "5pJrJ5mxk1T6C4taxcJrF4Sako28pApP7R8JfyJkYqo3",
+      "verdict": "FAIL",
+      "score": 13,
+      "reasons_json": "[\"FAIL — GT Score 42.9 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 2.55%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 80/100: buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +238.6% over 6h.\"]",
+      "decided_at": "2026-12-04T17:49:11.031Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "3h4Szh3Sno6crDV6gkckQcpQQBBN6oX1HnrJC4EZHRdz",
+      "pool_address": "3Qh7tsQGfNANoFk1qmyRrHE2rvjKRVE179hDKsFsnAih",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 82/100: buyers were 75% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -5.8% over 6h.\"]",
+      "decided_at": "2026-12-04T17:49:08.470Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "B41sLB6XK2fyTD2SXqHQH6acz7bpt3eYpDrKKfqJpump",
+      "pool_address": "EwwT6F7B3KLgZ3JbBUXTgWs2hpFNuXEGGiASDjMVdYGh",
+      "verdict": "FAIL",
+      "score": 7,
+      "reasons_json": "[\"FAIL — GT Score 37.1 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 11.49%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 90/100: buyers were 100% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +12.1% over 6h.\"]",
+      "decided_at": "2026-12-04T17:49:05.388Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "FWjC55GU3AwoeXj2qAdpjUaN6U9HeFnYupJws5NN9KtA",
+      "pool_address": "A4rCmQJodC78eNvpKkKAvYxqjh2R8hHjZkyMyMNLLPxt",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 2.1 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 88/100: buyers were 75% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +7.7% over 6h.\"]",
+      "decided_at": "2026-12-04T17:49:02.095Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "2UJTfu2PDAFL7iVXBKoaxaXpisgD7TUGvKTWF81oYrsg",
+      "pool_address": "3epkgonRok9KFZkwQk7rTzZY1z9zddZeghf4vmpV5Xix",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 1.54%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 49/100 (neutral): buyers were 49% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -37.7% over 6h.\"]",
+      "decided_at": "2026-12-04T17:48:58.828Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "EGnqhgNWxDfctTMErxFL1ZVzXKsF8KmneKoi2HeC47LC",
+      "pool_address": "9MdUPZPP1vtDrK1vd6SfXHP82QqEC25k9TEBDsDMCfeM",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 67/100: buyers were 56% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -12.3% over 6h.\"]",
+      "decided_at": "2026-12-04T17:48:56.004Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "5tGvteo6ynzhm6nAADSFYdHuuAHg3rrwCX32Gz56mDtu",
+      "pool_address": "8TuMzBEtBKoL7HSipsBAUr3nRdnqSWk4KASu2YXipGYj",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation ?%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 90/100: buyers were 67% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +12.1% over 6h.\"]",
+      "decided_at": "2026-12-04T17:48:53.633Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "4GaFUkui9Xze2aRLxXfgMUtKDMa1wNx23vWYRY7Ppump",
+      "pool_address": "9Zj2ASAWQzH3NXufnmHNwkz5qQpSVRytsc1TprPzcTVN",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 6.1%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 80/100: buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +89.2% over 6h.\"]",
+      "decided_at": "2026-12-04T17:48:50.323Z"
+    },
+    {
+      "cycle_id": "a3015921",
+      "mint": "bcr7BPPJAXXSigAE5cEKuoL4wk4avUoWNvEkV3YCcEe",
+      "pool_address": "8J78jVuVQBwggwNEsYQNLFjSaPkpkMUSdanwfWyzBvCA",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 22.9 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 22.34%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 100/100: buyers were 67% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +47.3% over 6h.\"]",
+      "decided_at": "2026-12-04T17:48:47.418Z"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "mint": "Hq7uTxrT7wXJHKg7ffvQGfean6exhxqr3ZHtcyNRpump",
+      "pool_address": "7EQBkxeyQFXwLLURANbqs4b8WDHnKA8ysKYnhCafYLWc",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 9.52%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 54/100 (neutral): buyers were 48% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -18.2% over 6h.\"]",
+      "decided_at": "2026-12-04T17:44:35.030Z"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "mint": "8eUwokQMJiZeo1Y4P3HaSkJygHuoKMtsptScDoGmVXkM",
+      "pool_address": "9mfqWFLbFNMEG2UofwZHGcrrj4kRWuCfAXy93axvkgDU",
+      "verdict": "FAIL",
+      "score": 19,
+      "reasons_json": "[\"FAIL — GT Score 39.0 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 76/100: buyers were 47% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +33.1% over 6h.\"]",
+      "decided_at": "2026-12-04T17:44:32.270Z"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "mint": "GemKWQXanxzuGaAwZxpr5Jy55vZSZCDuJ4FFM1Tqpump",
+      "pool_address": "CZGebCXnALaCpXQpaaZF6sGKzu5cXWScf3fj2LoGKik",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 3.12%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 49/100 (neutral): buyers were 46% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -24.4% over 6h.\"]",
+      "decided_at": "2026-12-04T17:44:29.680Z"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "mint": "EcCHiBZBXtSoP1iRobo921nDcj9peS7EnbGtGjW4pump",
+      "pool_address": "6XCAYKAA8vbbmjDEd9cjfVu4mN3QhtWmMvDPwof8oU9r",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 4.26%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 82/100: buyers were 67% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -5.7% over 6h.\"]",
+      "decided_at": "2026-12-04T17:44:26.625Z"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "mint": "8JezojLZzA9hpP7mwbQdbTVnSszzUDKvWd7AA2YYpump",
+      "pool_address": "3jTWbaUQV9ko6u1UQZ1DLxAKRTywxLzJLkMSvVLbbVpa",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 59/100 (neutral): buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -12.8% over 6h.\"]",
+      "decided_at": "2026-12-04T17:44:23.621Z"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "mint": "GTin4ifvkajSFUsobYVxVGdxtaG79UbuyD7Pxo6H1bQ1",
+      "pool_address": "BYdVJ4vPCWsnXuT3nPvUzMd6aCgYNY98UnFX46Pbg4yQ",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — developer still holds 19.95% of supply.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 90/100: buyers were 81% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +10.9% over 6h.\"]",
+      "decided_at": "2026-12-04T17:44:20.689Z"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "mint": "8Vrmvf2DnMKN13Fgau4pydaKtsjfiWhTkwoy8a6ox16K",
+      "pool_address": "6uozFQ6hgh9xQJq6BDRUTW4kvpga5ozunNwFp9cmt4wt",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 10.09%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 62/100: buyers were 55% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -21.4% over 6h.\"]",
+      "decided_at": "2026-12-04T17:44:17.659Z"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "mint": "DmBsNBMrASsajUmvSFCjVbvnLwH3aRKaZTAiorHUpump",
+      "pool_address": "GL1m3veVWoCDRZLzjxF3dHrCwwxBWQEYcVXw3X4spvks",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 3.12%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 64/100: buyers were 56% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -19.7% over 6h.\"]",
+      "decided_at": "2026-12-04T17:44:15.205Z"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "mint": "AbkjFKj3c2P9mqw6xwzzzn1EHmdRb4e9MUU2p8dzpump",
+      "pool_address": "F7AooPn6X9bwLiJQxLsFe9LvN1cGqGidkzQuFJgPxVCM",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 16.09%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 53/100 (neutral): buyers were 52% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -39.9% over 6h.\"]",
+      "decided_at": "2026-12-04T17:44:11.941Z"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "mint": "65ZQj3ABgsvJaehuatVek3rsL6ZU2HB7zV7xvetPpump",
+      "pool_address": "A2kPYjZAykTdcXGPE7N91UGvQ9QhJ3EmPDgntdHypQYv",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 31.65%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 66/100: buyers were 62% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -89.5% over 6h.\"]",
+      "decided_at": "2026-12-04T17:44:08.526Z"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "mint": "BrdtLr1Y3kvobDEPcL7ncDnduTUavuHYvTWqntUdpump",
+      "pool_address": "HP31fDeCs1pwe1GhUpmHdu5Hu9jRDngXGrp7jySfQJuM",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation ?%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 100/100: buyers were 70% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +269.5% over 6h.\"]",
+      "decided_at": "2026-12-04T17:44:03.312Z"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "mint": "D6SSiX84An8hNPixHu2Zdos9sun3YiJFbLDXrTYfdpVU",
+      "pool_address": "8f6XoPREftShLXJ5eBFLf5vsVk6LDrApLH8kxGrSzepj",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 0%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 51/100 (neutral): buyers were 50% of unique traders (1h+6h), last-hour volume 40.33× its 24h average, price -30.2% over 6h.\"]",
+      "decided_at": "2026-12-04T17:43:57.962Z"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "mint": "Hmsxqa7Q1GuxEeu7FfgSkqyBCCsNJE58N5GisKUXpump",
+      "pool_address": "7f8nszw17QD73eftVV7jPDBF1M7xznn2rbNmwVJTf3MY",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 12.37%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 67/100: buyers were 60% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -26.3% over 6h.\"]",
+      "decided_at": "2026-12-04T17:43:54.298Z"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "mint": "6D4GC4933V8C9yDkE3dcSqtyTAy7ramwwnWpoGRSMSvC",
+      "pool_address": "F9S4Gu4xRk59g3BieK1YKn5Azrm9nyJ1FVZgsgU5nvsN",
+      "verdict": "FAIL",
+      "score": 30,
+      "reasons_json": "[\"FAIL — no GT Score available for this token yet (too new / no data) — cannot pass without a measured score.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 86/100: buyers were 90% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +2.8% over 6h.\"]",
+      "decided_at": "2026-12-04T17:43:50.981Z"
+    },
+    {
+      "cycle_id": "7410ca59",
+      "mint": "5HsZnQSdBvHQAW8z42YH3TpSpc6o4MWqUie4t8q5PD3R",
+      "pool_address": "BMv8ZLyp7QkrfAEsPRQTFRzLoc1qp2KNujCrkGGXMjoK",
+      "verdict": "FAIL",
+      "score": 30,
+      "reasons_json": "[\"FAIL — GT Score 49.6 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 65/100: buyers were 45% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +12.8% over 6h.\"]",
+      "decided_at": "2026-12-04T17:43:26.876Z"
+    },
+    {
+      "cycle_id": "c0846522",
+      "mint": "D6JK8LLM1uXvGyXBApyzJ5xKRNT4XDZqq9RSbv5zisSv",
+      "pool_address": "JBpFfL2waawY3w5VwCRJBamxDtFsWR9E9KWiEZGAwmYx",
+      "verdict": "FAIL",
+      "score": 2,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 72/100: buyers were 44% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +54.2% over 6h.\"]",
+      "decided_at": "2026-12-04T17:40:25.633Z"
+    },
+    {
+      "cycle_id": "c0846522",
+      "mint": "5GA1XoMpXP4Nh4cXgrnxiotA8WZgNZAxbU3ykUBbpump",
+      "pool_address": "2vNvSzJHLtkCz4WkyBN9NA2L8XrnPgBqBMVT3q5e6xNo",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 15.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 95/100: buyers were 87% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +21.5% over 6h.\"]",
+      "decided_at": "2026-12-04T17:40:23.467Z"
+    },
+    {
+      "cycle_id": "c0846522",
+      "mint": "7euEZuUWo2DjBdABqAtUkQnYwR2nXV5FnpLccEGZChQW",
+      "pool_address": "HKXVoZTLoxj9KYG6RsGP7ywQDPRA88RKnj6zXTD5PSvC",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 25.1 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 88.01%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 72/100: buyers were 49% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +19.7% over 6h.\"]",
+      "decided_at": "2026-12-04T17:40:19.488Z"
+    },
+    {
+      "cycle_id": "c0846522",
+      "mint": "4Eh4kqYaBrDMTiNPxPNQXS4ptNS2sfGb8zTLjfPTk2gh",
+      "pool_address": "7x9Yg1Kr4oTJ5rdUH1xUm8DUWn2tuYfxQFQGSDAtPY9c",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 24.1 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 85.22%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 93/100: buyers were 60% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +63.2% over 6h.\"]",
+      "decided_at": "2026-12-04T17:40:16.367Z"
+    },
+    {
+      "cycle_id": "c0846522",
+      "mint": "Dy9LWpS7YPWPoUXBGNnm8qNVA3dW83X19fiZRwJ9pump",
+      "pool_address": "9pMSeTswBcEiaub6nfai26hSpWqAePSwGG1LL4s6Gv7Z",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 8.67%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 100/100: buyers were 76% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +101.0% over 6h.\"]",
+      "decided_at": "2026-12-04T17:40:10.828Z"
+    },
+    {
+      "cycle_id": "c0846522",
+      "mint": "A3KU6BfcEKk9Nqg3HVv3me1VwFXssrP7qniSXHrypump",
+      "pool_address": "4NNqWqNG2zUALkgRPqGXaiyQFcVnphxk4fuUQyekiEwA",
+      "verdict": "FAIL",
+      "score": 3,
+      "reasons_json": "[\"FAIL — GT Score 37.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 11.68%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 55/100 (neutral): buyers were 54% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -32.6% over 6h.\"]",
+      "decided_at": "2026-12-04T17:40:03.033Z"
+    },
+    {
+      "cycle_id": "c0846522",
+      "mint": "3PkDQu1qcNQ1w4yfGQShyTAyBG3zn2e7eYkFkhQYpump",
+      "pool_address": "4ky36FJqpKoYxTpknxMJjcDf5UB9v8Z4pCuqJbToStma",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 2.82%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 60/100: buyers were 55% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -26.1% over 6h.\"]",
+      "decided_at": "2026-12-04T17:39:53.892Z"
+    },
+    {
+      "cycle_id": "c0846522",
+      "mint": "8jYcASHhWDYMFFin9GDqytpeQTkJBvXNfZtwFJucpump",
+      "pool_address": "FP7nzGCq9h9h2kgWytQzAezc5cSnY3pqN8LHC9R6jvFG",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 32.33%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 92/100: buyers were 59% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +51.8% over 6h.\"]",
+      "decided_at": "2026-12-04T17:39:44.747Z"
+    },
+    {
+      "cycle_id": "c0846522",
+      "mint": "DGrz46QtS3HVfdPzFKLTjYGYqqVFys1Ue4WcedLBkrtP",
+      "pool_address": "6AtBW2M5FmY2LxBhhsQKoD469RVeMnbxR1iokQstyj93",
+      "verdict": "FAIL",
+      "score": 5,
+      "reasons_json": "[\"FAIL — GT Score 25.1 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 87/100: buyers were 96% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +4.5% over 6h.\"]",
+      "decided_at": "2026-12-04T17:39:35.174Z"
+    },
+    {
+      "cycle_id": "c0846522",
+      "mint": "CLEytJnW2by1VvB2URUtcbAdFcG1DVX3RsbS2fVqMDMN",
+      "pool_address": "TLTcVzyuaRwUSZ5Q8JZxCjf6iwtP7V9FYwEBqK2KBLD",
+      "verdict": "FAIL",
+      "score": 5,
+      "reasons_json": "[\"FAIL — GT Score 25.1 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 86/100: buyers were 88% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +1.9% over 6h.\"]",
+      "decided_at": "2026-12-04T17:39:26.174Z"
+    },
+    {
+      "cycle_id": "c0846522",
+      "mint": "EBLErtuVj5LDLqZPdrjWWzpcg6qrxtkxJKPAoNpDpump",
+      "pool_address": "4tvRafqDdA7sin3SqAs7oV4UPUbNZpQyCM6tKGTWhdsQ",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation ?%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 90/100: buyers were 57% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +80.0% over 6h.\"]",
+      "decided_at": "2026-12-04T17:39:16.504Z"
+    },
+    {
+      "cycle_id": "c0846522",
+      "mint": "FFeahZHgxupFHTVdnbKXSus8JASwyCyw3EeznnWDWPwn",
+      "pool_address": "Cc7assg6eKRS1itw2zGkPJJ6ExyLgmQKVY2g3eUQmL5A",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 6.4 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 98/100: buyers were 63% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +93.1% over 6h.\"]",
+      "decided_at": "2026-12-04T17:39:07.908Z"
+    },
+    {
+      "cycle_id": "c0846522",
+      "mint": "HHFizcSTnv9yBjXM2cnhaRY1NztGxuHr1mPyyCQNpump",
+      "pool_address": "Cpr8PCMswBxZiwRGWVugHmi4ntVrv3yTDauxi2ajESQf",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 7.91%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 53/100 (neutral): buyers were 52% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -89.8% over 6h.\"]",
+      "decided_at": "2026-12-04T17:38:57.287Z"
+    },
+    {
+      "cycle_id": "c0846522",
+      "mint": "EQTywDYB8qNMii7fK4yqF14Zy7Kj45Tmtg7vHAL6mvVn",
+      "pool_address": "36tGpcyqNfebWJ4noADftVjnLGEzwQhG3yQDKUCXNJNG",
+      "verdict": "FAIL",
+      "score": 20,
+      "reasons_json": "[\"FAIL — no GT Score available for this token yet (too new / no data) — cannot pass without a measured score.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 37.91%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 100/100: buyers were 71% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +34.2% over 6h.\"]",
+      "decided_at": "2026-12-04T17:38:34.302Z"
+    },
+    {
+      "cycle_id": "b14b9c15",
+      "mint": "2LHi7oXkzLvY57TBmPp13GBR85hMHm3QbbkduxVuQp9m",
+      "pool_address": "H817UcNwGTzhrgbH3zMqJ9vfsibGVeoE3W6JYEaPBLg7",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 2.1 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 93/100: buyers were 77% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +18.6% over 6h.\"]",
+      "decided_at": "2026-12-04T17:35:43.065Z"
+    },
+    {
+      "cycle_id": "b14b9c15",
+      "mint": "8JthzfhrKznLyNU12tuVPhrZsWt9Bv5zR3qTXR9z2maQ",
+      "pool_address": "89mnoSTd9hnqMLm8TcFUZ55YWLZ7r9zvkvac5cuNWd7s",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 9.7%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 64/100: buyers were 52% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -9.3% over 6h.\"]",
+      "decided_at": "2026-12-04T17:35:34.509Z"
+    },
+    {
+      "cycle_id": "b14b9c15",
+      "mint": "JGMuc1FvgNbxhvUNvykRGD8cjoNSsUqSHsuqWgjpump",
+      "pool_address": "EMbqG6766vZnsFpyyjWTNNvJWSqXZFmCZfeA9sHAeThz",
+      "verdict": "FAIL",
+      "score": 23,
+      "reasons_json": "[\"FAIL — GT Score 42.8 below threshold 50.\",\"FAIL — top-10 holders hold 100.0% of supply (source: CoinGecko token/info distribution (Beta)), above 50.0% cap.\",\"Note — RPC holder list unavailable; concentration uses CoinGecko token/info distribution (Beta).\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — top-10 concentration 100.0% (source: CoinGecko token/info distribution (Beta)) is elevated.\",\"+5 — momentum 90/100: buyers were 83% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +11.3% over 6h.\"]",
+      "decided_at": "2026-12-04T17:35:26.562Z"
+    },
+    {
+      "cycle_id": "b14b9c15",
+      "mint": "FsU9WVHWBwVyxzLfuNhVdcSK7YUMCFxELMo3xbtVpump",
+      "pool_address": "J7EEpWqvjZaTw4Bc9krUXbFqYe5s823RJ9rySLB9YGTW",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 4.19%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — developer still holds 10.76% of supply.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"Momentum 56/100 (neutral): buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price -19.1% over 6h.\"]",
+      "decided_at": "2026-12-04T17:34:57.184Z"
+    },
+    {
+      "cycle_id": "b14b9c15",
+      "mint": "98qcvTB45jdeGGbxdbmoN3DN5fPp3fhRySeLeE5pump",
+      "pool_address": "BT1VeRvcWcohxFndaUQiU1DWGXsvXgqgogNxGVGGcK1e",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 19.7 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 2.02%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 66/100: buyers were 44% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +19.1% over 6h.\"]",
+      "decided_at": "2026-12-04T17:34:50.438Z"
+    },
+    {
+      "cycle_id": "b14b9c15",
+      "mint": "2sCG7ZeekmHzbdDsTX687qxh8J3YYtJHHH9pe5j4pump",
+      "pool_address": "DLMP1yB9K8fo7qiZmhF3WzJYgZ5b5NGNLM6xpgc3yHLS",
+      "verdict": "FAIL",
+      "score": 0,
+      "reasons_json": "[\"FAIL — GT Score 20.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — token has not graduated from its launchpad (graduation 10.29%): liquidity still sits on the bonding curve, migration risk.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 66/100: buyers were 50% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +2.8% over 6h.\"]",
+      "decided_at": "2026-12-04T17:34:43.325Z"
+    },
+    {
+      "cycle_id": "b14b9c15",
+      "mint": "3HFtYntL9PdjFxtNBJb5qQVqKfkrDxzD6KJWukXRugC7",
+      "pool_address": "5PCAGFH3EcQG2SDNvZ6AjrGxkewF2co4QeDfAgSmWJQk",
+      "verdict": "FAIL",
+      "score": 2,
+      "reasons_json": "[\"FAIL — GT Score 21.8 below threshold 50.\",\"Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.\",\"Note — RPC holder list unavailable; concentration uses unknown.\",\"−10 — honeypot status unknown (is_honeypot: unknown) — not proven safe.\",\"−5 — metadata NOT verified by CoinGecko (gt_verified: false); name/symbol/socials may be spoofed.\",\"−10 — holder concentration unknown (no RPC top-10, no CoinGecko distribution).\",\"+5 — momentum 89/100: buyers were 90% of unique traders (1h+6h), last-hour volume 24.00× its 24h average, price +9.3% over 6h.\"]",
+      "decided_at": "2026-12-04T17:34:33.601Z"
+    }
+  ]
+}
