@@ -97,6 +97,27 @@ Traps handled: `getParsedAccountInfo` is a web3.js method name, not a raw JSON-R
 
 **Scoring** (`src/score.ts`): start from GT Score; hard FAIL on honeypot, live mint authority, GT Score < 50, or top-10 (excl. pool) > 50%; deductions for live freeze authority (−25), honeypot unknown (−10), unverified metadata (−5), ungraduated launchpad (−10), developer holding > 10% (−10), elevated concentration (−10). **Source conflict → verdict CONFLICT, no score** — including a material (>20pp) disagreement between CoinGecko Top Holders and Solana RPC on the top-10 share. CoinGecko Top Holders (Analyst) is fetched only for would-be-PASS candidates and can also independently FAIL a token when its top-10 (excl. pool accounts) exceeds the cap.
 
+**Momentum (G3)** — computed from the pool row the discovery call already returned (0 extra API calls): buyer share over h1+h6 unique traders (40%) + acceleration, last-hour volume vs the 24h hourly average (30%) + trend, h6 price change (30%). Bounded ±5 on the score (≥60: +5, ≤40: −5), never flips a verdict. **Honest limit:** a pool younger than 1h has identical numbers in every frame, so its momentum reads as lifetime buyer share and accel is 1.0 by construction — the card shows the frame source so a reader can see this. Formula, weights and the caveat are in the `momentumFromPoolAttrs` comment in `src/score.ts`.
+
+**Smart money (G1, PASS-only, downgrade-only)** — for candidates that already PASS, in pro mode only: 1 `top_traders` call (top 20 by realized PnL) + up to 3 wallet PnL calls. Real traders are separated from bots (buy+sell > 1,500 trades in the token) and never-bought wallets; each profiled wallet gets a stance (accumulating / holding / exited) and a label (proven_trader: 5+ sells, ≥60% win rate, realized PnL > 0; profitable; unprofitable; high_churn: >3,000 tokens lifetime; unreliable: lifetime PnL beyond the $500M sanity ceiling). The verdict over proven + profitable wallets only: `none` / `out` / `buying` / `holding` / `mixed`. Effect on the score is downgrade-only: buying/holding/none add 0, mixed −5, out −10 — smart money can never raise a score and, running only on already-PASS tokens, can never turn a FAIL into a PASS. Backfill for existing PASS tokens: `npm run smart-money`.
+
+## Threshold calibration (empirical, from live data)
+
+Thresholds are set from the tokens RugScout actually assessed — not guessed. Sample below: **299 tokens, 322 pools, 331 decisions, 21 cycles (4–5 Dec 2026, pro mode)**. Recompute with `/tmp/calib.mjs` (read-only over `data/rugscout.sqlite`) whenever the sample grows.
+
+| Quantity | Measured | What it means for the threshold |
+|---|---|---|
+| GT Score | min 1.0 · p10 18.7 · p25 19.7 · **p50 20.8** · p75 23.9 · p90 42.9 · max 61.0 | Bimodal: a dense cluster at ~19–24 (the bulk of new pools) and a thin upper cluster at ~40–61. GT ≥ 50 admits 6/286 scored tokens (2.1%). |
+| GT ≥ 40 / ≥ 45 / ≥ 50 | 47 / 14 / 6 tokens | Lowering the gate to 40 would admit ~29–37 extra tokens whose scores are 5–21 (median ~8) vs 33–46 for the two live PASS tokens — weak on every other dimension, not "near-PASS". No rug/pull outcome data exists to justify a lower gate, so **GT ≥ 50 is KEPT**. (The Builder Kit recipe's own default is 75; 50 is already the loose choice.) |
+| Reserve (USD) | p10 $1,433 · p50 $1,930 · p90 $22,958 · all 322 pools ≥ $1,000 | The $1,000 discovery floor is non-binding beyond discovery — it filters nothing the feed doesn't already. **KEPT as-is** (discovery filter, not a scoring gate). |
+| FDV (USD) | p10 $1,823 · p50 $3,807 · p90 $31,958 | Context only — no FDV gate exists and none is proposed. |
+| Top-10 cap 50% | 4 of the 6 tokens with GT ≥ 50 failed on it (52.0%, 89.8%, 96.0%, 100.0% — CoinGecko distribution) | The cap is the only gate that bites at the top of the GT distribution. **KEPT at 50%**. |
+| Scores | p50 0 · p75 0 · p90 12 · max 46; PASS tokens 33 and 46 | The score is informational — no score threshold gates PASS. Its range is compressed because the deductions that apply to nearly every new pool (honeypot unknown −10, unverified −5, concentration unknown −10) fire on ~100% of the sample (see dead signals below). |
+
+**Dead signals in this sample (documented, not hidden):** honeypot status is `unknown` for 298/298 tokens (the gate never fires; every token takes −10); mint and freeze authorities are revoked for 298/298 (Pump.fun mints have no mint authority by construction — the authority gates never fire); `gt_verified` is false for 298/298 (every token takes −5); developer holding is `0.0` for all; `graduated` is null for all (no launchpad data). RPC top-10 share is null for 286/286 parsed tokens — the public RPC hard-429s `getTokenLargestAccounts` (verified live 4 Dec) — so concentration falls back to the CoinGecko distribution, present for only 30/299 tokens (29 of those > 50%). Momentum (G3) has no live distribution yet at the time of writing: the first cycle after this commit populates it, and the ±5 band is revisited after 100+ momentum readings accrue.
+
+**Verdict:** no threshold changes in this round. The only gates doing real work in 299 live tokens are GT ≥ 50 (the binding constraint, ~95% of FAILs), top-10 > 50% (3 tokens, all at the top), NSFW (13) and no-GT-yet (13). PASS rate 2/299 (0.7%) is the honest selectivity of a new-pool scout, not a bug to fix by loosening the gate.
+
 ## Architecture
 
 ```
@@ -106,7 +127,7 @@ dashboard (public/ + API) reads ONLY from SQLite ──────────�
 agent never calls CoinGecko directly; UI never calls CoinGecko at all.
 ```
 
-Storage: SQLite (`data/rugscout.sqlite` — gitignored) via Node's built-in `node:sqlite`. Tables: `pools`, `tokens` (permanent per-mint verdict), `decisions` (audit log), `calls_log` (quota audit), `briefs`, `cycles`, `top_holders` (CoinGecko Top Holders snapshot + provenance per mint).
+Storage: SQLite (`data/rugscout.sqlite` — gitignored) via Node's built-in `node:sqlite`. Tables: `pools`, `tokens` (permanent per-mint verdict), `decisions` (audit log), `calls_log` (quota audit), `briefs`, `cycles`, `top_holders` (CoinGecko Top Holders snapshot + provenance per mint), `momentum` (G3 buyer-share sub-score per mint, from the discovery pool row), `smart_money` (G1 top-trader verdict + profiled wallets per PASS mint).
 
 ## Configuration
 
