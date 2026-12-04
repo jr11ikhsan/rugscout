@@ -18,6 +18,19 @@
   .stat b { font-size: 1.6rem; display: block; }
   .stat span { color: #666; font-size: .85rem; }
   .card { border: 1px solid #ddd; border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+  .card.pass-card { border: 2px solid #16a34a; background: #f0fdf4; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; border: 1px solid #999; color: #333; }
+  .badge.on { background: #dcfce7; border-color: #16a34a; color: #166534; }
+  .badge.off { background: #f3f4f6; color: #666; }
+  .badge.keyless { background: #fef3c7; border-color: #d97706; color: #92400e; }
+  .badge.pro { background: #dcfce7; border-color: #16a34a; color: #166534; }
+  .spotlight { border: 2px solid #16a34a; background: #f0fdf4; border-radius: 12px; padding: 14px 16px; margin: 20px 0; }
+  .spotlight h2 { margin: 0 0 8px; font-size: 1.1rem; color: #166534; }
+  .holders { font-size: .85rem; margin-top: 8px; }
+  .holders table { border-collapse: collapse; width: 100%; }
+  .holders td, .holders th { border-bottom: 1px solid #ddd; padding: 3px 6px; text-align: left; font-size: .82rem; }
+  .holders td code { font-size: .75rem; }
   .card h3 { margin: 0 0 4px; } .card code { font-size: .8rem; word-break: break-all; }
   .meta { font-size: .82rem; color: #666; }
   .reasons { margin: 8px 0 0; padding-left: 18px; font-size: .92rem; }
@@ -34,6 +47,7 @@
   <div>
     <h1>🐕 Rug<span>Scout</span></h1>
     <p class="sub">Autonomous scout of new Solana pools — CoinGecko data, cross-checked on Solana RPC. Research, monitor &amp; report only. It never moves funds.</p>
+    <div class="badges" id="badges"></div>
   </div>
   <div>
     <button id="runBtn" onclick="runCycle()">▶ Run a scout cycle now</button>
@@ -43,6 +57,7 @@
 
 <p id="status">Loading…</p>
 <div class="grid" id="stats"></div>
+<div id="spotlight"></div>
 
 <div class="tabs">
   <button class="active" onclick="showTab('watchlist',this)">Watchlist</button>
@@ -72,6 +87,13 @@ async function load() {
     fetch('/api/decisions').then(r => r.json()),
   ]);
   cache.status = status; cache.watchlist = wl.tokens || []; cache.decisions = dec.decisions || [];
+  const modeLabel = status.mode === 'keyless-geckoterminal' ? 'keyless (GeckoTerminal)' : status.mode;
+  const modeClass = status.mode === 'pro' ? 'pro' : status.mode === 'keyless-geckoterminal' ? 'keyless' : '';
+  $('badges').innerHTML =
+    `<span class="badge ${modeClass}">mode: ${esc(modeLabel)}</span>` +
+    `<span class="badge ${status.hasMegafilter ? 'on' : 'off'}">Megafilter: ${status.hasMegafilter ? 'ON' : 'OFF'}</span>` +
+    `<span class="badge ${status.hasTopHolders ? 'on' : 'off'}">Top Holders: ${status.hasTopHolders ? 'ON' : 'OFF'}</span>` +
+    `<span class="badge">Data by CoinGecko API</span>`;
   $('status').textContent =
     `Mode: ${status.mode} · Megafilter: ${status.hasMegafilter ? 'ON' : 'OFF (Analyst key needed)'} · ` +
     `Top Holders: ${status.hasTopHolders ? 'ON' : 'OFF'} · Poll every ${status.pollMinutes} min · ` +
@@ -82,6 +104,12 @@ async function load() {
     `<div class="stat"><b>${counts[v] || 0}</b><span>${v === 'NEEDS_REVIEW' ? 'needs review' : v.toLowerCase()} tokens</span></div>`).join('') +
     `<div class="stat"><b>${cache.watchlist.length}</b><span>tokens assessed</span></div>` +
     `<div class="stat"><b>${cache.decisions.length}</b><span>decisions logged</span></div>`;
+  const passed = cache.watchlist.filter(t => t.verdict === 'PASS');
+  $('spotlight').innerHTML = passed.length
+    ? `<div class="spotlight"><h2>✅ Passed tokens — cleared every check (${passed.length})</h2>` +
+      passed.map(t => `<div><b>${esc(t.symbol || '?')}</b> <b>${t.score}/100</b> · GT ${t.gt_score == null ? 'n/a' : t.gt_score.toFixed(1)} · <code>${esc(t.mint)}</code> — ${esc(t.reasons[0] || '')}</div>`).join('') +
+      `</div>`
+    : '';
   renderWatchlist(); renderDecisions();
 }
 
@@ -96,17 +124,25 @@ function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','
 
 function renderWatchlist() {
   if (!cache.watchlist.length) { $('watchlist').innerHTML = '<p>No tokens assessed yet — run a scout cycle.</p>'; return; }
-  $('watchlist').innerHTML = cache.watchlist.map(t => `
-    <article class="card">
+  $('watchlist').innerHTML = cache.watchlist.map(t => {
+    const th = t.topHolders;
+    const holdersHtml = th
+      ? `<div class="holders"><b>Top Holders (CoinGecko, Analyst)</b> — top-10 ${th.top10ShareBps == null ? 'uncomputable' : (th.top10ShareBps / 100).toFixed(1) + '% of supply'} (excl. pool accounts) · ${th.holderCount} holders listed (Solana max 40) · via ${esc(th.source)} · ${esc(th.fetchedAt)}
+        <table><tr><th>#</th><th>Holder address</th><th>Share</th></tr>${th.holders.slice(0, 10).map((h, i) => `<tr><td>${i + 1}</td><td><code>${esc(h.address)}</code></td><td>${esc(h.percentage)}%</td></tr>`).join('')}</table></div>`
+      : `<div class="meta">Top Holders: not fetched (Analyst key needed — Top Holders flag OFF). Concentration from Solana RPC / CoinGecko distribution instead.</div>`;
+    return `
+    <article class="card${t.verdict === 'PASS' ? ' pass-card' : ''}">
       <h3>${esc(t.symbol || '?')} <span class="pill ${t.verdict}">${t.verdict}</span> ${t.score === null ? '<span class="meta">no final score</span>' : `<b>${t.score}/100</b>`}</h3>
       <div>${esc(t.name || 'Unnamed token')} · <code>${esc(t.mint)}</code></div>
       <div class="meta">Price: ${t.price_usd ? '$' + esc(t.price_usd) : 'unknown'}${t.price_fetched_at ? ` · via ${esc(t.price_source || '')} · ${esc(t.price_fetched_at)}` : ''}</div>
       <div class="meta">GT Score: ${t.gt_score == null ? 'n/a' : t.gt_score.toFixed(1)} · Honeypot: <b>${esc(t.honeypot ?? 'unknown')}</b> · Assessed: ${esc(t.assessed_at)}</div>
       <ul class="reasons">${t.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+      ${holdersHtml}
       <details><summary class="meta">Signals (CoinGecko vs Solana RPC)</summary><pre>${esc(JSON.stringify(t.signals, null, 2))}</pre></details>
       <button onclick="showContext('${t.mint}')">Show pool context (OHLCV + trades)</button>
       <div id="ctx-${t.mint}"></div>
-    </article>`).join('');
+    </article>`;
+  }).join('');
 }
 
 function renderDecisions() {
@@ -137,7 +173,19 @@ async function runCycle() {
   finally { $('runBtn').disabled = false; $('runBtn').textContent = '▶ Run a scout cycle now'; }
 }
 async function refreshPrices() { await fetch('/api/refresh', { method: 'POST' }); await load(); }
-load();
+load().then(() => {
+  // Deep links (also used for screenshots): ?tab=watchlist|decisions|brief
+  // and ?token=<mint> to auto-open that token's pool context.
+  const q = new URLSearchParams(location.search);
+  const tab = q.get('tab');
+  if (tab && ['watchlist', 'decisions', 'brief'].includes(tab)) {
+    const needle = tab === 'decisions' ? 'decision' : tab;
+    const btn = [...document.querySelectorAll('.tabs button')].find(b => b.textContent.toLowerCase().includes(needle));
+    if (btn) showTab(tab, btn);
+  }
+  const mint = q.get('token');
+  if (mint) showContext(mint);
+});
 setInterval(load, 30000);
 </script>
 </body>
