@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RugScout — autonomous Solana new-pool scout</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; line-height: 1.5; }
+  header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+  h1 { margin: 0; font-size: 1.8rem; } h1 span { color: #d97706; }
+  .sub { color: #666; margin: 4px 0 0; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+  .PASS { background: #dcfce7; color: #166534; } .FAIL { background: #fee2e2; color: #991b1b; }
+  .CONFLICT { background: #fef3c7; color: #92400e; } .NEEDS_REVIEW { background: #e0e7ff; color: #3730a3; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }
+  .stat { border: 1px solid #ddd; border-radius: 12px; padding: 12px 14px; }
+  .stat b { font-size: 1.6rem; display: block; }
+  .stat span { color: #666; font-size: .85rem; }
+  .card { border: 1px solid #ddd; border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+  .card h3 { margin: 0 0 4px; } .card code { font-size: .8rem; word-break: break-all; }
+  .meta { font-size: .82rem; color: #666; }
+  .reasons { margin: 8px 0 0; padding-left: 18px; font-size: .92rem; }
+  button { padding: 8px 16px; border-radius: 8px; border: 1px solid #999; background: none; cursor: pointer; font-size: .95rem; }
+  button:hover { background: #eee; }
+  pre { background: #111; color: #eee; padding: 14px; border-radius: 10px; overflow-x: auto; font-size: .85rem; white-space: pre-wrap; }
+  footer { margin-top: 32px; font-size: .85rem; color: #666; border-top: 1px solid #ddd; padding-top: 12px; }
+  .tabs button.active { background: #111; color: #fff; border-color: #111; }
+  #status { font-size: .85rem; color: #666; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🐕 Rug<span>Scout</span></h1>
+    <p class="sub">Autonomous scout of new Solana pools — CoinGecko data, cross-checked on Solana RPC. Research, monitor &amp; report only. It never moves funds.</p>
+  </div>
+  <div>
+    <button id="runBtn" onclick="runCycle()">▶ Run a scout cycle now</button>
+    <button onclick="refreshPrices()">↻ Refresh prices</button>
+  </div>
+</header>
+
+<p id="status">Loading…</p>
+<div class="grid" id="stats"></div>
+
+<div class="tabs">
+  <button class="active" onclick="showTab('watchlist',this)">Watchlist</button>
+  <button onclick="showTab('decisions',this)">Decision log</button>
+  <button onclick="showTab('brief',this)">Daily brief</button>
+</div>
+
+<section id="watchlist"></section>
+<section id="decisions" style="display:none"></section>
+<section id="brief" style="display:none"></section>
+
+<footer>
+  Data by CoinGecko API · Authorities, supply &amp; holder concentration verified via Solana RPC ·
+  Prices are from the deepest pool per token, not an aggregate of all pools ·
+  Trades are “≤300 last trades (24h)” per pool · “unknown” means unknown — never rounded to safe.
+  <br>Source: <a href="https://github.com/jr11ikhsan/rugscout">github.com/jr11ikhsan/rugscout</a>
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let cache = { watchlist: [], decisions: [], brief: null, status: null };
+
+async function load() {
+  const [status, wl, dec] = await Promise.all([
+    fetch('/api/status').then(r => r.json()),
+    fetch('/api/watchlist').then(r => r.json()),
+    fetch('/api/decisions').then(r => r.json()),
+  ]);
+  cache.status = status; cache.watchlist = wl.tokens || []; cache.decisions = dec.decisions || [];
+  $('status').textContent =
+    `Mode: ${status.mode} · Megafilter: ${status.hasMegafilter ? 'ON' : 'OFF (Analyst key needed)'} · ` +
+    `Top Holders: ${status.hasTopHolders ? 'ON' : 'OFF'} · Poll every ${status.pollMinutes} min · ` +
+    `CoinGecko calls logged: ${status.quota.totalCalls} (${status.quota.totalCredits} credits)`;
+  const counts = { PASS: 0, FAIL: 0, CONFLICT: 0, NEEDS_REVIEW: 0 };
+  cache.watchlist.forEach(t => { counts[t.verdict] = (counts[t.verdict] || 0) + 1; });
+  $('stats').innerHTML = ['PASS','FAIL','CONFLICT','NEEDS_REVIEW'].map(v =>
+    `<div class="stat"><b>${counts[v] || 0}</b><span>${v === 'NEEDS_REVIEW' ? 'needs review' : v.toLowerCase()} tokens</span></div>`).join('') +
+    `<div class="stat"><b>${cache.watchlist.length}</b><span>tokens assessed</span></div>` +
+    `<div class="stat"><b>${cache.decisions.length}</b><span>decisions logged</span></div>`;
+  renderWatchlist(); renderDecisions();
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  ['watchlist','decisions','brief'].forEach(t => $(t).style.display = t === name ? '' : 'none');
+  if (name === 'brief') loadBrief();
+}
+
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function renderWatchlist() {
+  if (!cache.watchlist.length) { $('watchlist').innerHTML = '<p>No tokens assessed yet — run a scout cycle.</p>'; return; }
+  $('watchlist').innerHTML = cache.watchlist.map(t => `
+    <article class="card">
+      <h3>${esc(t.symbol || '?')} <span class="pill ${t.verdict}">${t.verdict}</span> ${t.score === null ? '<span class="meta">no final score</span>' : `<b>${t.score}/100</b>`}</h3>
+      <div>${esc(t.name || 'Unnamed token')} · <code>${esc(t.mint)}</code></div>
+      <div class="meta">Price: ${t.price_usd ? '$' + esc(t.price_usd) : 'unknown'}${t.price_fetched_at ? ` · via ${esc(t.price_source || '')} · ${esc(t.price_fetched_at)}` : ''}</div>
+      <div class="meta">GT Score: ${t.gt_score == null ? 'n/a' : t.gt_score.toFixed(1)} · Honeypot: <b>${esc(t.honeypot ?? 'unknown')}</b> · Assessed: ${esc(t.assessed_at)}</div>
+      <ul class="reasons">${t.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+      <details><summary class="meta">Signals (CoinGecko vs Solana RPC)</summary><pre>${esc(JSON.stringify(t.signals, null, 2))}</pre></details>
+      <button onclick="showContext('${t.mint}')">Show pool context (OHLCV + trades)</button>
+      <div id="ctx-${t.mint}"></div>
+    </article>`).join('');
+}
+
+function renderDecisions() {
+  if (!cache.decisions.length) { $('decisions').innerHTML = '<p>No decisions yet.</p>'; return; }
+  $('decisions').innerHTML = cache.decisions.map(d => {
+    const reasons = JSON.parse(d.reasons_json || '[]');
+    return `<div class="card"><b>${esc(d.mint.slice(0,12))}…</b> <span class="pill ${d.verdict}">${d.verdict}</span> ${d.score === null ? '' : d.score + '/100'}
+      <span class="meta"> · cycle ${esc(d.cycle_id)} · ${esc(d.decided_at)}</span>
+      <ul class="reasons">${reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`;
+  }).join('');
+}
+
+async function loadBrief() {
+  const b = await fetch('/api/brief').then(r => r.json());
+  $('brief').innerHTML = `<pre>${esc(b.markdown || '')}</pre>`;
+}
+
+async function showContext(mint) {
+  const el = $('ctx-' + mint);
+  el.innerHTML = '<p class="meta">Loading pool context…</p>';
+  const d = await fetch('/api/token?mint=' + mint).then(r => r.json());
+  el.innerHTML = `<pre>${esc(JSON.stringify(d.context, null, 2))}</pre>`;
+}
+
+async function runCycle() {
+  $('runBtn').disabled = true; $('runBtn').textContent = 'Scouting…';
+  try { await fetch('/api/run', { method: 'POST' }); await load(); }
+  finally { $('runBtn').disabled = false; $('runBtn').textContent = '▶ Run a scout cycle now'; }
+}
+async function refreshPrices() { await fetch('/api/refresh', { method: 'POST' }); await load(); }
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>

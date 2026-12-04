@@ -1,0 +1,179 @@
+// RugScout agent — the autonomous funnel (research 03 §6.1), one cycle:
+//   [1] Discovery (Megafilter when Analyst / new_pools when Demo-keyless)
+//   [2] Dedup: one pool per token (deepest reserve), skip already-FAIL tokens
+//   [3] Detail batch: tokens/multi (1 credit) + token/info per candidate
+//   [4] RPC verification: authorities + supply + top-10 (excl. pool accounts)
+//   [5] Verdict + reasons -> watchlist + decision log (permanent per mint)
+//   [6] Price refresh for the watchlist is a separate, cheaper step.
+// The agent never moves funds. It only researches, monitors and reports.
+import { randomUUID } from "node:crypto";
+import { config } from "./config.js";
+import { coingecko, type PoolItem } from "./coingecko.js";
+import { verifyMint } from "./solana.js";
+import { assess, type Assessment } from "./score.js";
+import * as db from "./db.js";
+
+export const SOL_MINT = "So11111111111111111111111111111111111111112";
+export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+
+export interface CycleResult {
+  cycleId: string;
+  mode: string;
+  discovered: number;
+  candidates: number;
+  passed: number;
+  failed: number;
+  conflicts: number;
+  needsReview: number;
+  skippedAlreadyAssessed: number;
+  creditsUsed: number;
+  assessments: Assessment[];
+  errors: string[];
+}
+
+const num = (s: string | null | undefined): number | null => {
+  if (s === null || s === undefined || s === "") return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+};
+
+export async function runCycle(): Promise<CycleResult> {
+  const cycleId = randomUUID().slice(0, 8);
+  const callsBefore = coingecko.callLog.length;
+  db.startCycle(cycleId, coingecko.mode);
+  const errors: string[] = [];
+  const assessments: Assessment[] = [];
+  let discovered = 0;
+  let skipped = 0;
+
+  // [1] Discovery
+  let pools: PoolItem[] = [];
+  try {
+    if (coingecko.hasMegafilter) {
+      const r = await coingecko.megafilter({
+        sort: "pool_created_at_desc",
+        pool_age_max: 24,
+        reserve_usd_min: config.minReserveUsd,
+        volume_24h_usd_min: 100,
+      });
+      pools = r.value;
+    } else {
+      const r = await coingecko.newPools(1);
+      pools = r.value;
+    }
+  } catch (err) {
+    const msg = `discovery failed: ${(err as Error).message}`;
+    errors.push(msg);
+    db.finishCycle(cycleId, { discovered: 0, candidates: 0, passed: 0, failed: 0, conflicts: 0, needsReview: 0, skipped: 0, credits: coingecko.creditsUsed });
+    throw new Error(msg);
+  }
+  discovered = pools.length;
+
+  // [2] Dedup: one pool per base token — deepest reserve wins.
+  // Only pools quoted in SOL or USDC are candidates (a pool vs an unknown quote
+  // token tells us nothing about the base token's price).
+  const byMint = new Map<string, PoolItem>();
+  for (const p of pools) {
+    if (!p.baseMint) continue;
+    if (p.quoteMint !== SOL_MINT && p.quoteMint !== USDC_MINT) continue;
+    const reserve = num(p.attributes.reserve_in_usd) ?? 0;
+    if (reserve < config.minReserveUsd) continue;
+    const prev = byMint.get(p.baseMint);
+    if (!prev || reserve > (num(prev.attributes.reserve_in_usd) ?? 0)) byMint.set(p.baseMint, p);
+  }
+  const candidates = [...byMint.values()].slice(0, config.maxCandidatesPerCycle);
+  for (const p of candidates) {
+    db.recordPool({
+      poolAddress: p.attributes.address,
+      mint: p.baseMint!,
+      quoteMint: p.quoteMint,
+      dex: p.dexId,
+      name: p.attributes.name,
+      reserveUsd: num(p.attributes.reserve_in_usd),
+      fdvUsd: num(p.attributes.fdv_usd),
+      poolCreatedAt: p.attributes.pool_created_at,
+    });
+  }
+
+  // Skip tokens already failed permanently (honeypot / live mint authority).
+  const fresh: PoolItem[] = [];
+  for (const p of candidates) {
+    const existing = db.getToken(p.baseMint!);
+    if (existing && existing.verdict === "FAIL") skipped += 1;
+    else fresh.push(p);
+  }
+
+  // [3] Detail batch — tokens/multi in chunks of 30 (1 credit per chunk).
+  const mints = fresh.map((p) => p.baseMint!);
+  const meta = new Map<string, { name: string | null; symbol: string | null; priceUsd: string | null }>();
+  for (let i = 0; i < mints.length; i += 30) {
+    const chunk = mints.slice(i, i + 30);
+    try {
+      const r = await coingecko.tokensMulti(chunk);
+      for (const t of r.value) meta.set(t.address, { name: t.name, symbol: t.symbol, priceUsd: t.price_usd });
+    } catch (err) {
+      errors.push(`tokens/multi failed for ${chunk.length} mints: ${(err as Error).message}`);
+    }
+  }
+
+  // [3b+4+5] Per candidate: token/info -> RPC verify -> assess -> persist.
+  for (const p of fresh) {
+    const mint = p.baseMint!;
+    try {
+      const info = await coingecko.tokenInfo(mint);
+      if (info.value.is_nsfw) {
+        // NSFW tokens are filtered out of the watchlist entirely.
+        const a: Assessment = {
+          mint,
+          verdict: "FAIL",
+          score: null,
+          reasons: ["FAIL — token flagged NSFW by CoinGecko; excluded from the watchlist."],
+          signals: {
+            gtScore: info.value.gt_score, honeypot: info.value.is_honeypot,
+            mintAuthorityCg: info.value.mint_authority, freezeAuthorityCg: info.value.freeze_authority,
+            mintAuthorityRpc: undefined, freezeAuthorityRpc: undefined, rpcParsed: false,
+            top10ShareBpsRpc: null, top10Cg: null, gtVerified: info.value.gt_verified,
+            graduated: null, developerHoldingPct: null,
+          },
+          assessedAt: new Date().toISOString(),
+        };
+        assessments.push(a);
+        db.saveAssessment(a, { name: meta.get(mint)?.name ?? info.value.name, symbol: meta.get(mint)?.symbol ?? info.value.symbol, poolAddress: p.attributes.address });
+        db.logDecision(cycleId, a, p.attributes.address);
+        continue;
+      }
+      const rpc = await verifyMint(mint, [p.attributes.address]);
+      const a = assess(mint, info.value, rpc);
+      assessments.push(a);
+      db.saveAssessment(a, { name: meta.get(mint)?.name ?? info.value.name, symbol: meta.get(mint)?.symbol ?? info.value.symbol, poolAddress: p.attributes.address });
+      db.logDecision(cycleId, a, p.attributes.address);
+    } catch (err) {
+      errors.push(`${mint}: ${(err as Error).message}`);
+    }
+  }
+
+  const passed = assessments.filter((a) => a.verdict === "PASS").length;
+  const failed = assessments.filter((a) => a.verdict === "FAIL").length;
+  const conflicts = assessments.filter((a) => a.verdict === "CONFLICT").length;
+  const needsReview = assessments.filter((a) => a.verdict === "NEEDS_REVIEW").length;
+  const creditsUsed = coingecko.callLog.slice(callsBefore).reduce((s, c) => s + c.credits, 0);
+  db.logCalls(cycleId, coingecko.callLog.slice(callsBefore));
+  db.finishCycle(cycleId, { discovered, candidates: fresh.length, passed, failed, conflicts, needsReview, skipped, credits: creditsUsed });
+
+  return {
+    cycleId, mode: coingecko.mode, discovered, candidates: fresh.length,
+    passed, failed, conflicts, needsReview, skippedAlreadyAssessed: skipped,
+    creditsUsed, assessments, errors,
+  };
+}
+
+/** [6] Refresh prices for every token on the watchlist — 1 credit per ≤100 tokens. */
+export async function refreshWatchlistPrices(): Promise<{ updated: number; fetchedAt: string; source: string }> {
+  const watchlist = db.listWatchlist();
+  const mints = watchlist.map((t) => t.mint);
+  if (mints.length === 0) return { updated: 0, fetchedAt: new Date().toISOString(), source: "watchlist empty" };
+  const r = await coingecko.tokenPriceBatch(mints);
+  db.updatePrices(r.value, r.provenance.source, r.provenance.fetchedAt);
+  db.logCalls("refresh", coingecko.callLog.slice(-1));
+  return { updated: Object.keys(r.value).length, fetchedAt: r.provenance.fetchedAt, source: r.provenance.source };
+}

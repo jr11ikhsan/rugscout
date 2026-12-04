@@ -1,0 +1,317 @@
+// RugScout — the ONE module that talks to CoinGecko.
+// All CoinGecko/GeckoTerminal calls in the whole product go through here, so
+// caching, rate-limit handling, quota logging and per-field provenance are
+// centralised and the assessing agent never calls the API directly.
+//
+// Modes (COINGECKO_ENV):
+//   keyless — public GeckoTerminal API https://api.geckoterminal.com/api/v2, no key.
+//             Same onchain endpoints as the CoinGecko API, minus the /onchain prefix.
+//   demo    — https://api.coingecko.com/api/v3 + x-cg-demo-api-key, paths /onchain/...
+//   pro     — https://pro-api.coingecko.com/api/v3 + x-cg-pro-api-key, paths /onchain/...
+// Method names were NOT guessed from the SDK: every endpoint below was verified
+// live (HTTP 200, real payload) on 2026-12-04 — see BUILD-LOG. Megafilter is
+// Analyst-only per docs and its Demo 403-vs-200 test is still pending a key.
+import { config } from "./config.js";
+
+export interface Provenance {
+  /** Exact endpoint that produced the value, e.g. GET /networks/solana/tokens/{mint}/info */
+  source: string;
+  /** ISO timestamp the response was received. */
+  fetchedAt: string;
+  /** Mint or pool address that was queried. */
+  address: string;
+}
+
+export interface Grounded<T> {
+  value: T;
+  provenance: Provenance;
+}
+
+export class FeatureUnavailableError extends Error {
+  constructor(feature: string) {
+    super(`${feature} is not available in ${config.cgEnv} mode (flag off).`);
+    this.name = "FeatureUnavailableError";
+  }
+}
+
+/* ------------------------------------------------------------------ types */
+
+export interface PoolAttrs {
+  address: string;
+  name: string;
+  pool_created_at: string | null;
+  fdv_usd: string | null;
+  market_cap_usd: string | null;
+  reserve_in_usd: string | null;
+  base_token_price_usd: string | null;
+  volume_usd?: { h24?: string | null; h6?: string | null; h1?: string | null };
+  price_change_percentage?: Record<string, string | null>;
+  transactions?: Record<string, { buys: number; sells: number; buyers: number; sellers: number }>;
+}
+
+export interface PoolItem {
+  id: string;
+  attributes: PoolAttrs;
+  baseMint: string | null;
+  quoteMint: string | null;
+  dexId: string | null;
+}
+
+export interface TokenAttrs {
+  address: string;
+  name: string;
+  symbol: string;
+  decimals: number | null;
+  price_usd: string | null;
+  fdv_usd: string | null;
+  market_cap_usd: string | null;
+  total_supply: string | null;
+  volume_usd?: { h24?: string | null };
+}
+
+export interface TokenInfoAttrs {
+  address: string;
+  name: string;
+  symbol: string;
+  decimals: number | null;
+  gt_score: number | null;
+  gt_score_details?: Record<string, number> | null;
+  gt_verified: boolean | null;
+  holders?: {
+    count: number | null;
+    distribution_percentage?: { top_10?: string | null; "11_20"?: string | null; "21_40"?: string | null; rest?: string | null } | null;
+    last_updated?: string | null;
+  } | null;
+  mint_authority: string | null; // "yes" | "no" | "unknown" — a STRING in the official response, not a boolean
+  freeze_authority: string | null;
+  is_honeypot: string | null; // "yes" | "no" | "unknown" — "unknown" means unknown, NEVER "safe"
+  is_nsfw: boolean | null;
+  developer_address?: string | null;
+  developer_holding_percentage?: string | null;
+  launchpad_details?: {
+    graduation_percentage?: number | null;
+    completed?: boolean | null;
+    completed_at?: string | null;
+  } | null;
+}
+
+export interface CallRecord {
+  endpoint: string;
+  status: number;
+  ms: number;
+  at: string;
+  credits: number; // 1 request = 1 credit on CoinGecko; 0 in keyless mode
+}
+
+/* ------------------------------------------------------------- the client */
+
+const NETWORK = "solana";
+
+export class CoinGeckoClient {
+  readonly mode: string;
+  private base: string;
+  private onchainPrefix: string; // "" on GeckoTerminal, "/onchain" on CoinGecko API
+  private keyHeader: string | null = null;
+  private key: string | null = null;
+  private calls: CallRecord[] = [];
+  private consecutive429 = 0;
+  private lastCallAt = 0;
+
+  constructor() {
+    const useKeyless =
+      config.cgEnv === "keyless" ||
+      (config.cgEnv === "demo" && !config.demoKey) ||
+      (config.cgEnv === "pro" && !config.proKey);
+    if (useKeyless) {
+      this.mode = "keyless-geckoterminal";
+      this.base = "https://api.geckoterminal.com/api/v2";
+      this.onchainPrefix = "";
+    } else if (config.cgEnv === "demo") {
+      this.mode = "demo";
+      this.base = "https://api.coingecko.com/api/v3";
+      this.onchainPrefix = "/onchain";
+      this.keyHeader = "x-cg-demo-api-key";
+      this.key = config.demoKey;
+    } else {
+      this.mode = "pro";
+      this.base = "https://pro-api.coingecko.com/api/v3";
+      this.onchainPrefix = "/onchain";
+      this.keyHeader = "x-cg-pro-api-key";
+      this.key = config.proKey;
+    }
+  }
+
+  get hasMegafilter(): boolean {
+    return config.hasMegafilter;
+  }
+  get hasTopHolders(): boolean {
+    return config.hasTopHolders;
+  }
+  get callLog(): CallRecord[] {
+    return this.calls;
+  }
+  get creditsUsed(): number {
+    return this.calls.reduce((s, c) => s + c.credits, 0);
+  }
+
+  private async get<T>(path: string, label: string, retried = false): Promise<{ data: T; fetchedAt: string }> {
+    // Pace calls: the keyless GeckoTerminal endpoint is a SHARED rate limit —
+    // a burst of per-candidate token/info calls 429s fast (verified live
+    // 2026-12-04). 1.2s gap keyless, 0.3s with a key.
+    const gapMs = this.mode === "keyless-geckoterminal" ? 1200 : 300;
+    const now = Date.now();
+    const waitGap = this.lastCallAt + gapMs - now;
+    if (waitGap > 0) await new Promise((r) => setTimeout(r, waitGap));
+    this.lastCallAt = Date.now();
+    const url = `${this.base}${path}`;
+    const headers: Record<string, string> = { accept: "application/json" };
+    if (this.keyHeader && this.key) headers[this.keyHeader] = this.key;
+    const started = Date.now();
+    let res: Response;
+    try {
+      res = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
+    } catch (err) {
+      this.calls.push({ endpoint: label, status: 0, ms: Date.now() - started, at: new Date().toISOString(), credits: 0 });
+      throw new Error(`CoinGecko fetch failed (${label}): ${(err as Error).message}`);
+    }
+    const ms = Date.now() - started;
+    const fetchedAt = new Date().toISOString();
+    this.calls.push({
+      endpoint: label,
+      status: res.status,
+      ms,
+      at: fetchedAt,
+      credits: this.mode === "keyless-geckoterminal" ? 0 : 1,
+    });
+    if (res.status === 429) {
+      this.consecutive429 += 1;
+      // Retry-After may be absent or 0 on GeckoTerminal — never back off 0s.
+      const waitSec = Math.max(Number(res.headers.get("Retry-After") ?? 60) || 60, 5);
+      const backoffMs = Math.min(waitSec * 1000 * 2 ** Math.min(this.consecutive429 - 1, 3), 8 * 60_000);
+      console.warn(`[coingecko] 429 on ${label} — backing off ${Math.round(backoffMs / 1000)}s (streak ${this.consecutive429})`);
+      await new Promise((r) => setTimeout(r, backoffMs));
+      if (!retried) return this.get<T>(path, label, true); // one retry, then give up for this cycle
+      throw new Error(`CoinGecko 429 rate limited (${label}); backed off, retry next cycle`);
+    }
+    this.consecutive429 = 0;
+    if (!res.ok) {
+      const body = (await res.text()).slice(0, 300);
+      throw new Error(`CoinGecko ${res.status} on ${label}: ${body}`);
+    }
+    return { data: (await res.json()) as T, fetchedAt };
+  }
+
+  private prov(source: string, address: string, fetchedAt: string): Provenance {
+    return { source, fetchedAt, address };
+  }
+
+  /** [1] Discovery (Demo/keyless path): newest pools on Solana, raw feed. */
+  async newPools(page = 1): Promise<Grounded<PoolItem[]>> {
+    const label = `GET /networks/${NETWORK}/new_pools`;
+    const { data, fetchedAt } = await this.get<{
+      data: Array<{
+        id: string;
+        attributes: PoolAttrs;
+        relationships?: {
+          base_token?: { data?: { id?: string } };
+          quote_token?: { data?: { id?: string } };
+          dex?: { data?: { id?: string } };
+        };
+      }>;
+    }>(`${this.onchainPrefix}/networks/${NETWORK}/new_pools?page=${page}&include=base_token,quote_token,dex`, label);
+    const pools: PoolItem[] = (data.data ?? []).map((p) => ({
+      id: p.id,
+      attributes: p.attributes,
+      baseMint: p.relationships?.base_token?.data?.id?.replace(`${NETWORK}_`, "") ?? null,
+      quoteMint: p.relationships?.quote_token?.data?.id?.replace(`${NETWORK}_`, "") ?? null,
+      dexId: p.relationships?.dex?.data?.id ?? null,
+    }));
+    return { value: pools, provenance: this.prov(label, NETWORK, fetchedAt) };
+  }
+
+  /** [1] Discovery (Analyst path): server-side screening. Analyst-only. */
+  async megafilter(params: Record<string, string | number>): Promise<Grounded<PoolItem[]>> {
+    if (!this.hasMegafilter) throw new FeatureUnavailableError("Megafilter");
+    const qs = new URLSearchParams({ networks: NETWORK, ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])) });
+    const label = "GET /onchain/pools/megafilter";
+    const { data, fetchedAt } = await this.get<{ data: Array<{ id: string; attributes: PoolAttrs }> }>(
+      `${this.onchainPrefix}/pools/megafilter?${qs}`,
+      label,
+    );
+    return {
+      value: (data.data ?? []).map((p) => ({ id: p.id, attributes: p.attributes, baseMint: null, quoteMint: null, dexId: null })),
+      provenance: this.prov(label, NETWORK, fetchedAt),
+    };
+  }
+
+  /** [3] Detail batch: many tokens in ONE credit (1 request = 1 credit). */
+  async tokensMulti(mints: string[]): Promise<Grounded<TokenAttrs[]>> {
+    const label = `GET /networks/${NETWORK}/tokens/multi/{addresses}`;
+    const { data, fetchedAt } = await this.get<{ data: Array<{ attributes: TokenAttrs }> }>(
+      `${this.onchainPrefix}/networks/${NETWORK}/tokens/multi/${mints.join(",")}`,
+      label,
+    );
+    return { value: (data.data ?? []).map((d) => d.attributes), provenance: this.prov(label, mints.join(","), fetchedAt) };
+  }
+
+  /** [3] Token Info — the security centre: GT Score, mint/freeze authority, honeypot. */
+  async tokenInfo(mint: string): Promise<Grounded<TokenInfoAttrs>> {
+    const label = `GET /networks/${NETWORK}/tokens/{address}/info`;
+    const { data, fetchedAt } = await this.get<{ data: { attributes: TokenInfoAttrs } }>(
+      `${this.onchainPrefix}/networks/${NETWORK}/tokens/${mint}/info`,
+      label,
+    );
+    return { value: data.data.attributes, provenance: this.prov(label, mint, fetchedAt) };
+  }
+
+  /** [5] Pool OHLCV — the ONLY OHLCV available in Demo/keyless (token OHLCV is Pro-only). */
+  async poolOhlcv(poolAddress: string, timeframe: "hour" | "minute" | "day" = "hour", limit = 24): Promise<Grounded<number[][]>> {
+    const label = `GET /networks/${NETWORK}/pools/{address}/ohlcv/{timeframe}`;
+    const { data, fetchedAt } = await this.get<{ data: { attributes: { ohlcv_list: number[][] } } }>(
+      `${this.onchainPrefix}/networks/${NETWORK}/pools/${poolAddress}/ohlcv/${timeframe}?limit=${limit}`,
+      label,
+    );
+    return { value: data.data.attributes.ohlcv_list ?? [], provenance: this.prov(label, poolAddress, fetchedAt) };
+  }
+
+  /** [5] Last ≤300 trades of a pool (last 24h) — never claim "all trades". */
+  async poolTrades(poolAddress: string): Promise<Grounded<Array<{ kind: string; tx_hash: string; block_timestamp: string; price_to_in_usd: string | null }>>> {
+    const label = `GET /networks/${NETWORK}/pools/{address}/trades`;
+    const { data, fetchedAt } = await this.get<{ data: Array<{ attributes: Record<string, unknown> }> }>(
+      `${this.onchainPrefix}/networks/${NETWORK}/pools/${poolAddress}/trades`,
+      label,
+    );
+    const trades = (data.data ?? []).map((t) => {
+      const a = t.attributes as Record<string, string>;
+      return { kind: a.kind, tx_hash: a.tx_hash, block_timestamp: a.block_timestamp, price_to_in_usd: a.price_to_in_usd ?? null };
+    });
+    return { value: trades, provenance: this.prov(label, poolAddress, fetchedAt) };
+  }
+
+  /** [6] Watchlist price refresh — up to 100 tokens in ONE credit. */
+  async tokenPriceBatch(mints: string[]): Promise<Grounded<Record<string, string>>> {
+    const label = `GET /simple/networks/${NETWORK}/token_price/{addresses}`;
+    const { data, fetchedAt } = await this.get<{ data: { attributes: { token_prices: Record<string, string> } } }>(
+      `${this.onchainPrefix}/simple/networks/${NETWORK}/token_price/${mints.join(",")}?include_24hr_change=true`,
+      label,
+    );
+    return { value: data.data.attributes.token_prices ?? {}, provenance: this.prov(label, mints.join(","), fetchedAt) };
+  }
+
+  /** Analyst-only: top holders with addresses (Solana max 40). */
+  async topHolders(mint: string): Promise<Grounded<Array<{ address: string; percentage: string }>>> {
+    if (!this.hasTopHolders) throw new FeatureUnavailableError("Top Holders");
+    const label = `GET /networks/${NETWORK}/tokens/{address}/top_holders`;
+    const { data, fetchedAt } = await this.get<{ data: Array<{ attributes: Record<string, unknown> }> }>(
+      `${this.onchainPrefix}/networks/${NETWORK}/tokens/${mint}/top_holders`,
+      label,
+    );
+    const holders = (data.data ?? []).map((h) => {
+      const a = h.attributes as Record<string, string>;
+      return { address: a.address, percentage: a.percentage ?? a.share ?? "unknown" };
+    });
+    return { value: holders, provenance: this.prov(label, mint, fetchedAt) };
+  }
+}
+
+export const coingecko = new CoinGeckoClient();
