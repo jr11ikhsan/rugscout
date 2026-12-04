@@ -103,7 +103,7 @@ Traps handled: `getParsedAccountInfo` is a web3.js method name, not a raw JSON-R
 
 ## Threshold calibration (empirical, from live data)
 
-Thresholds are set from the tokens RugScout actually assessed — not guessed. Sample below: **299 tokens, 322 pools, 331 decisions, 21 cycles (4–5 Dec 2026, pro mode)**. Recompute with `/tmp/calib.mjs` (read-only over `data/rugscout.sqlite`) whenever the sample grows.
+Thresholds are set from the tokens RugScout actually assessed — not guessed. Sample below: **299 tokens, 322 pools, 331 decisions, 21 cycles (4–5 Dec 2026, pro mode)**. Recompute with `/tmp/calib.mjs` (read-only over `data/rugscout.sqlite`) whenever the sample grows. Post-verification totals (5 Dec ~00:45 WIB): 335 tokens, 24 cycles, 371 decisions, 2 PASS — the percentiles below are from the 299-token snapshot; the conclusions did not change as the sample grew.
 
 | Quantity | Measured | What it means for the threshold |
 |---|---|---|
