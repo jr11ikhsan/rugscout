@@ -45,6 +45,29 @@ export const config = {
     process.env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com",
   pollMinutes: num("SCOUT_POLL_MINUTES", 5),
   maxCandidatesPerCycle: num("SCOUT_MAX_CANDIDATES_PER_CYCLE", 20),
+  // Keyless discovery reads this many new_pools pages per cycle (page 1 =
+  // pools created minutes ago, GT usually 11–24; page 2 = hours-old pools,
+  // more likely to have a GT Score and be graduated). Page 2 is a backfill:
+  // candidates are taken in feed order, so page-2 pools are only assessed
+  // when page 1 yields fewer than maxCandidatesPerCycle.
+  newPoolsPages: num("SCOUT_NEW_POOLS_PAGES", 2),
+  // Megafilter quality pre-screen (pro mode only). Docs-verified param
+  // `checks` accepts comma-separated values (no_honeypot, good_gt_score,
+  // on_coingecko, has_social). Default is EMPTY — no `checks` param sent —
+  // for two measured reasons (4 Dec 2026):
+  //  (1) `no_honeypot` is NOT SUPPORTED ON SOLANA (CoinGecko MCP schema /
+  //      connector docs): live, `checks=no_honeypot` returned 0 pools and
+  //      `checks=no_honeypot,good_gt_score` returned <5 — the filter matches
+  //      nothing on this network, so the cycle always fell back to unfiltered
+  //      and burned an extra call.
+  //  (2) `good_gt_score` (GT >= 75) would exclude the very tokens that CAN
+  //      pass — both live PASSes so far are GT 50–74 (Lucy 61.0, Seter 57.9).
+  // The honeypot screen still happens per token via token/info (is_honeypot
+  // is a hard FAIL gate in assess) — nothing is lost, the screen just runs
+  // client-side. Set SCOUT_MEGAFILTER_CHECKS to e.g. "good_gt_score" for a
+  // strict hunt; the agent retries once without `checks` if a filtered call
+  // returns fewer than 5 pools.
+  megafilterChecks: (process.env.SCOUT_MEGAFILTER_CHECKS ?? "").trim(),
   minReserveUsd: num("SCOUT_MIN_RESERVE_USD", 1000),
   minGtScore: num("SCOUT_MIN_GT_SCORE", 50),
   maxTop10ShareBps: num("SCOUT_MAX_TOP10_SHARE_BPS", 5000), // 50%

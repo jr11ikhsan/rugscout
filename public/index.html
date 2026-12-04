@@ -57,6 +57,7 @@
 
 <p id="status">Loading…</p>
 <div class="grid" id="stats"></div>
+<div class="card" id="autonomy"><p class="meta">Loading autonomy…</p></div>
 <div id="spotlight"></div>
 
 <div class="tabs">
@@ -110,6 +111,27 @@ async function load() {
       passed.map(t => `<div><b>${esc(t.symbol || '?')}</b> <b>${t.score}/100</b> · GT ${t.gt_score == null ? 'n/a' : t.gt_score.toFixed(1)} · <code>${esc(t.mint)}</code> — ${esc(t.reasons[0] || '')}</div>`).join('') +
       `</div>`
     : '';
+  // Autonomy proof: the schedule, the last runs, the next run — the agent
+  // works on its own; nobody pressed a button for these cycles.
+  const cycles = status.cycles || [];
+  const last = cycles[0];
+  let nextLine = '';
+  if (last) {
+    if (!last.finished_at) nextLine = 'A cycle is running right now.';
+    else {
+      const nextAt = new Date(new Date(last.finished_at).getTime() + status.pollMinutes * 60000);
+      const mins = Math.max(0, Math.round((nextAt - Date.now()) / 60000));
+      nextLine = `Next cycle in ~${mins} min (every ${status.pollMinutes} min).`;
+    }
+  }
+  $('autonomy').innerHTML =
+    `<h3 style="margin:0 0 4px">🤖 How it runs itself — no operator, no chat prompt</h3>` +
+    `<div class="meta">Running since ${status.firstCycleAt ? esc(status.firstCycleAt) : '—'} · ${cycles.length} recent cycle(s) shown · ${esc(nextLine)}</div>` +
+    (cycles.length
+      ? `<table class="holders" style="margin-top:8px"><tr><th>Cycle</th><th>Started</th><th>Discovered</th><th>Candidates</th><th>PASS</th><th>FAIL</th><th>Needs review</th><th>Mode</th></tr>` +
+        cycles.map(c => `<tr><td><code>${esc(String(c.cycle_id).slice(0, 8))}</code></td><td>${esc(c.started_at || '')}</td><td>${c.discovered ?? 0}</td><td>${c.candidates ?? 0}</td><td>${c.passed ?? 0}</td><td>${c.failed ?? 0}</td><td>${c.needs_review ?? 0}</td><td>${esc(c.mode || '')}</td></tr>`).join('') +
+        `</table>`
+      : '<p class="meta">No cycles yet — start the server and the first cycle runs 5 seconds later.</p>');
   renderWatchlist(); renderDecisions();
 }
 

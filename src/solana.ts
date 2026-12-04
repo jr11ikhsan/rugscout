@@ -72,6 +72,20 @@ async function pace(minGapMs = 350): Promise<void> {
   lastRpcAt = Date.now();
 }
 
+// One extra attempt after a 3s pause when a web3.js call throws (usually a
+// 429 from the public node). web3.js already retries internally, so this is
+// a single cheap rescue, not a retry loop — it exists because a throttled
+// getParsedAccountInfo is what stranded 13 tokens at NEEDS_REVIEW in M0.
+async function withOneRetry<T>(label: string, fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    console.warn(`[solana] ${label} failed once (${(err as Error).message}) — one retry after 3s.`);
+    await sleep(3000);
+    return await fn();
+  }
+}
+
 /** Verify one mint against the chain. `poolAccounts` = pool/bonding-curve token
  *  accounts to exclude from the concentration math (their addresses come from
  *  the discovery step: the pool address itself + its token accounts). */
@@ -104,14 +118,14 @@ export async function verifyMint(mint: string, poolAccounts: string[] = []): Pro
     await pace();
     let parsedInfo: Awaited<ReturnType<typeof conn.getParsedAccountInfo>> | null = null;
     try {
-      parsedInfo = await conn.getParsedAccountInfo(mintKey);
+      parsedInfo = await withOneRetry("getParsedAccountInfo", () => conn.getParsedAccountInfo(mintKey));
     } catch (err) {
       out.error = `getParsedAccountInfo failed: ${(err as Error).message}`;
     }
     await pace();
     let supply: Awaited<ReturnType<typeof conn.getTokenSupply>> | null = null;
     try {
-      supply = await conn.getTokenSupply(mintKey);
+      supply = await withOneRetry("getTokenSupply", () => conn.getTokenSupply(mintKey));
     } catch (err) {
       out.error = [out.error, `getTokenSupply failed: ${(err as Error).message}`].filter(Boolean).join("; ");
     }

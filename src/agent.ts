@@ -50,16 +50,38 @@ export async function runCycle(): Promise<CycleResult> {
   let pools: PoolItem[] = [];
   try {
     if (coingecko.hasMegafilter) {
-      const r = await coingecko.megafilter({
+      // Param names are the DOCUMENTED ones (CoinGecko guide + MCP schema):
+      // pool_created_hour_max (hours), reserve_in_usd_min, h24_volume_usd_min.
+      // The M1 code used pool_age_max / reserve_usd_min / volume_24h_usd_min,
+      // which are not documented params — the live probe will confirm the fix.
+      const mfParams: Record<string, string | number> = {
         sort: "pool_created_at_desc",
-        pool_age_max: 24,
-        reserve_usd_min: config.minReserveUsd,
-        volume_24h_usd_min: 100,
-      });
+        pool_created_hour_max: 24,
+        reserve_in_usd_min: config.minReserveUsd,
+        h24_volume_usd_min: 100,
+      };
+      if (config.megafilterChecks) mfParams.checks = config.megafilterChecks;
+      const r = await coingecko.megafilter(mfParams);
       pools = r.value;
+      if (pools.length < 5 && config.megafilterChecks) {
+        // Quality pre-screen returned almost nothing — fall back to an
+        // unfiltered Megafilter call for this cycle so the scout keeps
+        // working instead of assessing zero candidates. Logged loudly.
+        console.warn(`[agent] megafilter with checks="${config.megafilterChecks}" returned only ${pools.length} pools — retrying without checks this cycle.`);
+        const r2 = await coingecko.megafilter({
+          sort: "pool_created_at_desc",
+          pool_created_hour_max: 24,
+          reserve_in_usd_min: config.minReserveUsd,
+          h24_volume_usd_min: 100,
+        });
+        pools = r2.value;
+      }
     } else {
-      const r = await coingecko.newPools(1);
-      pools = r.value;
+      for (let pg = 1; pg <= config.newPoolsPages; pg++) {
+        const r = await coingecko.newPools(pg);
+        pools.push(...r.value);
+        if (r.value.length === 0) break;
+      }
     }
   } catch (err) {
     const msg = `discovery failed: ${(err as Error).message}`;
@@ -199,6 +221,64 @@ export async function runCycle(): Promise<CycleResult> {
     passed, failed, conflicts, needsReview, skippedAlreadyAssessed: skipped,
     creditsUsed, assessments, errors,
   };
+}
+
+/**
+ * Re-review sweep: re-assess every token currently stuck at NEEDS_REVIEW
+ * with the CURRENT pipeline (paced sequential RPC + token/info). The
+ * NEEDS_REVIEW pile (30 tokens on 4 Dec) is stale M0 fallout — the M0 RPC
+ * storm (parallel calls, 429s) and unparsed mints; M1 cycles already run
+ * 0 NEEDS_REVIEW. But the agent only re-encounters a token when it reappears
+ * in the newest-pools feed, which old tokens never do — so without this sweep
+ * the stale pile never converts. One-shot command: `npm run re-review`.
+ * FAIL verdicts stay permanent and are never touched; a token that still
+ * cannot be parsed stays NEEDS_REVIEW with its reason updated.
+ */
+export async function reReviewStale(): Promise<{ reviewed: number; converted: Assessment[]; errors: string[] }> {
+  const stale = db.listTokensByVerdict("NEEDS_REVIEW");
+  const converted: Assessment[] = [];
+  const errors: string[] = [];
+  for (const t of stale) {
+    try {
+      const info = await coingecko.tokenInfo(t.mint);
+      if (info.value.is_nsfw) {
+        const a: Assessment = {
+          mint: t.mint, verdict: "FAIL", score: null,
+          reasons: ["FAIL — token flagged NSFW by CoinGecko; excluded from the watchlist."],
+          signals: {
+            gtScore: info.value.gt_score, honeypot: info.value.is_honeypot,
+            mintAuthorityCg: info.value.mint_authority, freezeAuthorityCg: info.value.freeze_authority,
+            mintAuthorityRpc: undefined, freezeAuthorityRpc: undefined, rpcParsed: false,
+            top10ShareBpsRpc: null, top10Cg: null, top10CgHoldersBps: null, topHoldersSource: null, gtVerified: info.value.gt_verified,
+            graduated: null, developerHoldingPct: null,
+          },
+          assessedAt: new Date().toISOString(),
+        };
+        converted.push(a);
+        db.saveAssessment(a, { name: t.name, symbol: t.symbol, poolAddress: t.pool_address });
+        db.logDecision("re-review", a, t.pool_address);
+        continue;
+      }
+      const rpc = await verifyMint(t.mint, t.pool_address ? [t.pool_address] : []);
+      let a = assess(t.mint, info.value, rpc);
+      if (a.verdict === "PASS" && coingecko.hasTopHolders) {
+        try {
+          const th = await coingecko.topHolders(t.mint);
+          const top10Bps = cgTop10ShareBps(th.value, t.pool_address ? [t.pool_address] : []);
+          db.saveTopHolders(t.mint, th.value, top10Bps, th.provenance.source, th.provenance.fetchedAt);
+          a = assess(t.mint, info.value, rpc, { holders: th.value, top10ShareBps: top10Bps, source: th.provenance.source, fetchedAt: th.provenance.fetchedAt });
+        } catch (err) {
+          a.reasons.push(`Note — CoinGecko Top Holders unavailable (${(err as Error).message}); concentration from Solana RPC / CoinGecko distribution only.`);
+        }
+      }
+      converted.push(a);
+      db.saveAssessment(a, { name: t.name, symbol: t.symbol, poolAddress: t.pool_address });
+      db.logDecision("re-review", a, t.pool_address);
+    } catch (err) {
+      errors.push(`${t.mint}: ${(err as Error).message}`);
+    }
+  }
+  return { reviewed: stale.length, converted, errors };
 }
 
 /** [6] Refresh prices for every token on the watchlist — 1 credit per ≤100 tokens. */

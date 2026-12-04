@@ -291,6 +291,17 @@ export function finishCycle(cycleId: string, stats: { discovered: number; candid
     .run(new Date().toISOString(), stats.discovered, stats.candidates, stats.passed, stats.failed, stats.conflicts, stats.needsReview, stats.skipped, stats.credits, cycleId);
 }
 
+export function listTokensByVerdict(verdict: string): Array<{ mint: string; name: string | null; symbol: string | null; pool_address: string | null }> {
+  return openDb()
+    .prepare("SELECT mint, name, symbol, pool_address FROM tokens WHERE verdict = ? ORDER BY assessed_at ASC")
+    .all(verdict) as Array<{ mint: string; name: string | null; symbol: string | null; pool_address: string | null }>;
+}
+
+export function firstCycleAt(): string | null {
+  const row = openDb().prepare("SELECT MIN(started_at) AS first FROM cycles").get() as { first: string | null };
+  return row.first;
+}
+
 export function listCycles(limit = 20): Array<Record<string, unknown>> {
   return openDb().prepare("SELECT * FROM cycles ORDER BY started_at DESC LIMIT ?").all(limit) as Array<Record<string, unknown>>;
 }

@@ -326,6 +326,12 @@ export class CoinGeckoClient {
   /** Analyst-only: top holders with addresses (Solana max 40).
    *  `holders=40` asks for the full Solana-maximum list; the caller's
    *  scoring code sums only the top 10 (excluding pool accounts).
+   *  LIVE ENVELOPE (verified 4 Dec 2026, HTTP 200): a SINGLE resource —
+   *  `data: { id, type: "top_holder", attributes: { last_updated_at,
+   *  holders: [{ rank, address, label, amount, percentage, value }] } }`.
+   *  The M1 code wrongly assumed `data` was an ARRAY of `{attributes}`
+   *  items (like pool trades) — live it is an object, so the parser
+   *  threw "(data.data ?? []).map is not a function". Fixed 4 Dec 2026.
    *  Response `percentage` is read as PERCENT of supply (same unit family
    *  as token/info holders.distribution_percentage); if the live payload
    *  turns out to use fractions instead, score.ts refuses the value
@@ -333,12 +339,12 @@ export class CoinGeckoClient {
   async topHolders(mint: string, opts?: { bypassFlag?: boolean }): Promise<Grounded<Array<{ address: string; percentage: string }>>> {
     if (!this.hasTopHolders && !opts?.bypassFlag) throw new FeatureUnavailableError("Top Holders");
     const label = `GET /networks/${NETWORK}/tokens/{address}/top_holders`;
-    const { data, fetchedAt } = await this.get<{ data: Array<{ attributes: Record<string, unknown> }> }>(
+    const { data, fetchedAt } = await this.get<{ data: { attributes: { holders: Array<Record<string, unknown>> } } }>(
       `${this.onchainPrefix}/networks/${NETWORK}/tokens/${mint}/top_holders?holders=40`,
       label,
     );
-    const holders = (data.data ?? []).map((h) => {
-      const a = h.attributes as Record<string, string>;
+    const holders = (data.data.attributes.holders ?? []).map((h) => {
+      const a = h as Record<string, string>;
       return { address: a.address, percentage: a.percentage ?? a.share ?? "unknown" };
     });
     return { value: holders, provenance: this.prov(label, mint, fetchedAt) };

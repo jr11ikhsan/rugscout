@@ -44,6 +44,7 @@ async function handleApi(req: IncomingMessage, res: ServerResponse): Promise<boo
       thresholds: { minGtScore: config.minGtScore, maxTop10ShareBps: config.maxTop10ShareBps, minReserveUsd: config.minReserveUsd },
       attribution: "Data by CoinGecko API",
       cycles: db.listCycles(5),
+      firstCycleAt: db.firstCycleAt(),
       quota: db.quotaSummary(),
     }), true;
   }

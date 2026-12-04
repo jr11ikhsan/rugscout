@@ -5,7 +5,7 @@
 import { config } from "./config.js";
 import { coingecko } from "./coingecko.js";
 import * as db from "./db.js";
-import { runCycle, refreshWatchlistPrices } from "./agent.js";
+import { runCycle, refreshWatchlistPrices, reReviewStale } from "./agent.js";
 import { writeBrief } from "./brief.js";
 import { startServer } from "./server.js";
 
@@ -55,8 +55,23 @@ async function doServe(): Promise<void> {
   }, config.pollMinutes * 60_000);
 }
 
+async function doReReview(): Promise<void> {
+  db.openDb();
+  console.log("[rugscout] re-reviewing all NEEDS_REVIEW tokens with the current pipeline…");
+  const r = await reReviewStale();
+  const byVerdict: Record<string, number> = {};
+  for (const a of r.converted) byVerdict[a.verdict] = (byVerdict[a.verdict] ?? 0) + 1;
+  console.log(`[rugscout] re-review done: reviewed=${r.reviewed} ${JSON.stringify(byVerdict)} errors=${r.errors.length}`);
+  for (const a of r.converted) {
+    console.log(`  ${a.verdict} ${a.score === null ? "no-score" : `${a.score}/100`} ${a.mint.slice(0, 12)}… — ${a.reasons[0]}`);
+  }
+  for (const e of r.errors) console.warn(`  ! ${e}`);
+}
+
 if (cmd === "scout") {
   await doScout();
+} else if (cmd === "re-review") {
+  await doReReview();
 } else if (cmd === "serve") {
   await doServe();
 } else if (cmd === "refresh") {
@@ -68,6 +83,6 @@ if (cmd === "scout") {
   console.log(`[rugscout] brief written: ${b.path}`);
   console.log(JSON.stringify(b.summary, null, 2));
 } else {
-  console.error(`unknown command: ${cmd}\nusage: scout | serve | refresh | brief`);
+  console.error(`unknown command: ${cmd}\nusage: scout | serve | refresh | brief | re-review`);
   process.exit(1);
 }

@@ -40,7 +40,8 @@ async function main(): Promise<number> {
 
   let transportFailed = false;
   try {
-    await coingecko.megafilter({ sort: "pool_created_at_desc", pool_age_max: 24 }, { bypassFlag: true });
+    // Documented param names (same as agent.ts): pool_created_hour_max.
+    await coingecko.megafilter({ sort: "pool_created_at_desc", pool_created_hour_max: 24 }, { bypassFlag: true });
     verdict("megafilter", 200, null);
   } catch (err) {
     const s = statusOf(err);
