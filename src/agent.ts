@@ -281,13 +281,26 @@ export async function reReviewStale(): Promise<{ reviewed: number; converted: As
   return { reviewed: stale.length, converted, errors };
 }
 
-/** [6] Refresh prices for every token on the watchlist — 1 credit per ≤100 tokens. */
+/** [6] Refresh prices for every token on the watchlist — 1 credit per ≤100 tokens.
+ *  CoinGecko token_price accepts at most 100 addresses per call (HTTP 400
+ *  "maximum 100 addresses allowed" above that — seen live 4 Dec 2026 once
+ *  the watchlist passed 100 tokens), so the watchlist is chunked here.
+ *  The assessment path never calls this function. */
 export async function refreshWatchlistPrices(): Promise<{ updated: number; fetchedAt: string; source: string }> {
   const watchlist = db.listWatchlist();
   const mints = watchlist.map((t) => t.mint);
   if (mints.length === 0) return { updated: 0, fetchedAt: new Date().toISOString(), source: "watchlist empty" };
-  const r = await coingecko.tokenPriceBatch(mints);
-  db.updatePrices(r.value, r.provenance.source, r.provenance.fetchedAt);
-  db.logCalls("refresh", coingecko.callLog.slice(-1));
-  return { updated: Object.keys(r.value).length, fetchedAt: r.provenance.fetchedAt, source: r.provenance.source };
+  const merged: Record<string, string> = {};
+  let fetchedAt = "";
+  let source = "";
+  const chunks = Math.ceil(mints.length / 100);
+  for (let i = 0; i < mints.length; i += 100) {
+    const r = await coingecko.tokenPriceBatch(mints.slice(i, i + 100));
+    Object.assign(merged, r.value);
+    fetchedAt = r.provenance.fetchedAt;
+    source = r.provenance.source;
+  }
+  db.updatePrices(merged, source, fetchedAt);
+  db.logCalls("refresh", coingecko.callLog.slice(-chunks));
+  return { updated: Object.keys(merged).length, fetchedAt, source };
 }

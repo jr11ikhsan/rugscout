@@ -313,7 +313,9 @@ export class CoinGeckoClient {
     return { value: trades, provenance: this.prov(label, poolAddress, fetchedAt) };
   }
 
-  /** [6] Watchlist price refresh — up to 100 tokens in ONE credit. */
+  /** [6] Watchlist price refresh — up to 100 tokens in ONE credit.
+   *  CoinGecko caps this call at 100 addresses (HTTP 400 above that) —
+   *  callers with a longer list must chunk; see refreshWatchlistPrices. */
   async tokenPriceBatch(mints: string[]): Promise<Grounded<Record<string, string>>> {
     const label = `GET /simple/networks/${NETWORK}/token_price/{addresses}`;
     const { data, fetchedAt } = await this.get<{ data: { attributes: { token_prices: Record<string, string> } } }>(
