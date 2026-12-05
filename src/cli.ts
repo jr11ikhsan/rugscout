@@ -113,7 +113,8 @@ async function doOutcome(): Promise<void> {
     `[rugscout] outcome done: reviewed=${r.reviewed} RUN=${r.run} RUG=${r.rug} PENDING=${r.pending} ` +
       `UNKNOWN=${r.unknown} inserted=${r.inserted} updated=${r.updated} kept=${r.kept} errors=${r.errors.length} credits=${r.creditsUsed}`,
   );
-  console.log(`[rugscout] verdicts before=${JSON.stringify(r.verdictsBefore)} after=${JSON.stringify(r.verdictsAfter)} (must be identical — outcome tracking never flips a verdict)`);
+  console.log(`[rugscout] verdicts before=${JSON.stringify(r.verdictsBefore)} after=${JSON.stringify(r.verdictsAfter)} (global counts can move under a live serve loop — the flip check is per reviewed mint)`);
+  console.log(`[rugscout] verdict flips on reviewed mints: ${r.verdictFlips.length === 0 ? "0 (none — outcome tracking never flips a verdict)" : r.verdictFlips.join("; ")}`);
   for (const row of r.rows) {
     console.log(`  ${row.outcome}${row.final ? "" : " (early)"} ${row.mint.slice(0, 12)}… decided=${row.decidedAt} due=${row.dueAt} lead=${row.leadTimeMinutes === null ? "n/a" : `${row.leadTimeMinutes} min`} — ${row.notes}`);
   }

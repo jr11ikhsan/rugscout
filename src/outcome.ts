@@ -118,9 +118,16 @@ const pct = (after: number | null, before: number | null): number | null => {
   return (after - before) / before;
 };
 
-/** Last trade at/before `at` (trades are newest-first from the API; sorted defensively). */
-function lastTradeBefore(
-  trades: Array<{ block_timestamp: string; price_to_in_usd: string | null }>,
+/**
+ * Last BUY trade at/before `at` (trades are newest-first from the API;
+ * sorted defensively). BUYS ONLY — verified live 5 Dec 2026:
+ * `price_to_in_usd` on a SELL is the price of the token RECEIVED
+ * (the quote token, e.g. SOL ~$64–67), NOT the base token. Using sells
+ * read PIXWOL's verdict price as $67.18 (SOL) instead of $0.0000029
+ * and fake-RUGed it -100%. Buys carry the base-token price.
+ */
+export function lastTradeBefore(
+  trades: Array<{ kind: string; block_timestamp: string; price_to_in_usd: string | null }>,
   at: string,
 ): number | null {
   const atMs = Date.parse(at);
@@ -128,6 +135,7 @@ function lastTradeBefore(
   let price: number | null = null;
   for (const t of sorted) {
     if (Date.parse(t.block_timestamp) > atMs) break;
+    if (t.kind !== "buy") continue;
     if (t.price_to_in_usd !== null && t.price_to_in_usd !== "") {
       const n = Number(t.price_to_in_usd);
       if (Number.isFinite(n)) price = n;
@@ -136,8 +144,8 @@ function lastTradeBefore(
   return price;
 }
 
-/** Close of the last hourly candle starting at/before `at` (candles are newest-first; sorted defensively). */
-function lastCandleCloseBefore(candles: number[][], at: string): number | null {
+/** Close of the last candle starting at/before `at` (candles are newest-first; sorted defensively). */
+export function lastCandleCloseBefore(candles: number[][], at: string): number | null {
   const atMs = Date.parse(at);
   const sorted = [...candles].sort((a, b) => a[0] - b[0]);
   let close: number | null = null;
@@ -146,6 +154,28 @@ function lastCandleCloseBefore(candles: number[][], at: string): number | null {
     if (typeof c[4] === "number" && Number.isFinite(c[4])) close = c[4];
   }
   return close;
+}
+
+/**
+ * Price at `at` from HOURLY candles. If the last candle's hour CONTAINS
+ * `at`, its OPEN is used — the close is contaminated by anything that
+ * happened later in that hour (Seter: the 16:00 candle closes at
+ * $2.6e-9 because the drain hit at 16:57, eleven minutes AFTER the
+ * 16:46 verdict; the open, $0.000103, is the verdict-time price).
+ * If the last candle ends before `at`, its CLOSE is the last traded price.
+ */
+export function priceFromHourCandles(candles: number[][], at: string): number | null {
+  const atMs = Date.parse(at);
+  const sorted = [...candles].sort((a, b) => a[0] - b[0]);
+  let last: number[] | null = null;
+  for (const c of sorted) {
+    if (c[0] * 1000 > atMs) break;
+    last = c;
+  }
+  if (!last) return null;
+  const containsVerdict = atMs < last[0] * 1000 + 3600_000;
+  const v = containsVerdict ? last[1] : last[4];
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
 /** First hourly candle at/after `at` whose close is <= `threshold`. */
@@ -171,8 +201,21 @@ export interface OutcomeRunResult {
   errors: string[];
   verdictsBefore: Record<string, number>;
   verdictsAfter: Record<string, number>;
+  /** Verdicts of the reviewed mints, before vs after — the flip check that
+   *  matters. Global counts move under a live serve loop (a cycle can add
+   *  a token mid-run), so they are reported only as context. */
+  verdictFlips: string[];
   creditsUsed: number;
   rows: db.OutcomeRow[];
+}
+
+/** $ formatting that keeps dust readable: $0.0056, not $0.01. */
+export function fmtUsd(v: number | null): string {
+  if (v === null) return "n/a";
+  if (v === 0) return "$0";
+  if (Math.abs(v) < 1) return `$${v.toFixed(4)}`;
+  if (Math.abs(v) < 1000) return `$${v.toFixed(2)}`;
+  return `$${v.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 }
 
 /**
@@ -187,6 +230,11 @@ export async function runOutcomeCheck(): Promise<OutcomeRunResult> {
   db.openDb();
   const verdictsBefore = db.verdictCounts();
   const everPass = db.listEverPass();
+  // Per-mint verdict snapshot: the only flip check that is meaningful
+  // while serve runs concurrently (global counts can move mid-run).
+  const mintVerdictBefore = new Map<string, string | null>(
+    everPass.map((p) => [p.mint, db.getToken(p.mint)?.verdict ?? null]),
+  );
   const counts = { run: 0, rug: 0, pending: 0, unknown: 0, inserted: 0, updated: 0, kept: 0 };
   const errors: string[] = [];
   const rows: db.OutcomeRow[] = [];
@@ -235,16 +283,30 @@ export async function runOutcomeCheck(): Promise<OutcomeRunResult> {
       try { ohlcv = await coingecko.poolOhlcv(p.poolAddress, "hour", 48); } catch { ohlcv = null; }
       try { trades = await coingecko.poolTrades(p.poolAddress); } catch { trades = null; }
 
-      // --- price at verdict: last trade at/before the verdict, else last hourly candle close
+      // --- price at verdict: last BUY trade at/before the verdict, else
+      // last minute-candle close, else hourly candle (open if the verdict
+      // falls inside that hour, close otherwise). See lastTradeBefore for
+      // why sells are excluded.
       let priceAtVerdict: number | null = null;
       let priceVerdictSource = "";
+      let ohlcvMinuteSource: string | null = null;
       if (trades && trades.value.length > 0) {
         priceAtVerdict = lastTradeBefore(trades.value, p.decidedAt);
-        if (priceAtVerdict !== null) priceVerdictSource = trades.provenance.source;
+        if (priceAtVerdict !== null) priceVerdictSource = `${trades.provenance.source} (buy trades)`;
+      }
+      if (priceAtVerdict === null) {
+        try {
+          const minute = await coingecko.poolOhlcv(p.poolAddress, "minute", 1000);
+          priceAtVerdict = lastCandleCloseBefore(minute.value, p.decidedAt);
+          if (priceAtVerdict !== null) {
+            priceVerdictSource = `${minute.provenance.source} (minute)`;
+            ohlcvMinuteSource = minute.provenance.source;
+          }
+        } catch { /* minute OHLCV unavailable — fall through to hourly */ }
       }
       if (priceAtVerdict === null && ohlcv && ohlcv.value.length > 0) {
-        priceAtVerdict = lastCandleCloseBefore(ohlcv.value, p.decidedAt);
-        if (priceAtVerdict !== null) priceVerdictSource = ohlcv.provenance.source;
+        priceAtVerdict = priceFromHourCandles(ohlcv.value, p.decidedAt);
+        if (priceAtVerdict !== null) priceVerdictSource = `${ohlcv.provenance.source} (hour)`;
       }
       const priceAtCheck = info.value.base_token_price_usd === null ? null : Number(info.value.base_token_price_usd);
       const vol24 = Number(info.value.volume_usd?.h24 ?? 0);
@@ -313,6 +375,7 @@ export async function runOutcomeCheck(): Promise<OutcomeRunResult> {
         priceVerdictSource: priceVerdictSource || null,
         priceCheckSource: info.provenance.source,
         ohlcvSource: ohlcv?.provenance.source ?? null,
+        ohlcvMinuteSource,
         tradesSource: trades?.provenance.source ?? null,
         tokenPoolsSource: pools.provenance.source,
         poolInfoSource: assessedInfo.provenance.source,
@@ -328,16 +391,16 @@ export async function runOutcomeCheck(): Promise<OutcomeRunResult> {
       };
       const notesParts: string[] = [classified.reason];
       if (priceAtVerdict !== null && priceAtCheck !== null && priceChg !== null) {
-        notesParts.push(`price $${priceAtVerdict} -> $${priceAtCheck} (${(priceChg * 100).toFixed(1)}%)`);
+        notesParts.push(`price ${fmtUsd(priceAtVerdict)} -> ${fmtUsd(priceAtCheck)} (${(priceChg * 100).toFixed(1)}%)`);
       } else if (priceAtVerdict === null) {
-        notesParts.push("price at verdict unknown (no trade/candle at or before verdict)");
+        notesParts.push("price at verdict unknown (no buy trade / minute / hour candle at or before verdict)");
       }
       if (reserveAtVerdict !== null && reserveAtCheck !== null && reserveChg !== null) {
-        notesParts.push(`reserve $${reserveAtVerdict.toFixed(2)} -> $${reserveAtCheck.toFixed(2)} (${(reserveChg * 100).toFixed(1)}%)`);
+        notesParts.push(`reserve ${fmtUsd(reserveAtVerdict)} -> ${fmtUsd(reserveAtCheck)} (${(reserveChg * 100).toFixed(1)}%)`);
       } else {
-        notesParts.push(`reserve at verdict: ${reserveVerdictNote}; reserve at check $${reserveAtCheck === null ? "n/a" : reserveAtCheck.toFixed(2)}`);
+        notesParts.push(`reserve at verdict: ${reserveVerdictNote}; reserve at check ${fmtUsd(reserveAtCheck)}`);
       }
-      if (migrated) notesParts.push(`migrated: live pool ${livePool.address} (${livePool.dexId}) reserve $${(liveReserve ?? 0).toFixed(2)}`);
+      if (migrated) notesParts.push(`migrated: live pool ${livePool.address} (${livePool.dexId}) reserve ${fmtUsd(liveReserve)}`);
       if (classified.outcome === "RUG" && rugSignalAt) {
         notesParts.push(`first rug signal ${rugSignalAt} (lead ${leadTimeMinutes(p.decidedAt, rugSignalAt)} min)`);
       }
@@ -382,12 +445,20 @@ export async function runOutcomeCheck(): Promise<OutcomeRunResult> {
   }
   db.logCalls("outcome", coingecko.callLog.slice(callsBefore));
   const verdictsAfter = db.verdictCounts();
+  const verdictFlips: string[] = [];
+  for (const p of everPass) {
+    const after = db.getToken(p.mint)?.verdict ?? null;
+    if (after !== mintVerdictBefore.get(p.mint)) {
+      verdictFlips.push(`${p.mint.slice(0, 12)}…: ${mintVerdictBefore.get(p.mint)} -> ${after}`);
+    }
+  }
   return {
     reviewed: everPass.length,
     ...counts,
     errors,
     verdictsBefore,
     verdictsAfter,
+    verdictFlips,
     creditsUsed: coingecko.callLog.slice(callsBefore).reduce((s, c) => s + c.credits, 0),
     rows,
   };
