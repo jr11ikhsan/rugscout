@@ -8,19 +8,23 @@
 // The agent never moves funds. It only researches, monitors and reports.
 import { randomUUID } from "node:crypto";
 import { config } from "./config.js";
-import { coingecko, type PoolItem } from "./coingecko.js";
+import { coingecko, type LiquidityEvent, type PoolItem } from "./coingecko.js";
 import { verifyMint } from "./solana.js";
 import {
   assess,
   cgTop10ShareBps,
+  liquiditySignal,
+  liquidityUnavailable,
   momentumFromPoolAttrs,
   pickSmartWallets,
   smartStance,
   smartTraderRow,
   smartVerdict,
   smartWalletProfile,
+  LIQUIDITY_MIGRATION_MIN_RESERVE_USD,
   SMART_MONEY_BOT_TRADES,
   type Assessment,
+  type LiquidityInput,
   type MomentumInput,
   type SmartMoneyInput,
   type SmartWallet,
@@ -176,7 +180,7 @@ export async function runCycle(): Promise<CycleResult> {
             mintAuthorityCg: info.value.mint_authority, freezeAuthorityCg: info.value.freeze_authority,
             mintAuthorityRpc: undefined, freezeAuthorityRpc: undefined, rpcParsed: false,
             top10ShareBpsRpc: null, top10Cg: null, top10CgHoldersBps: null, topHoldersSource: null, gtVerified: info.value.gt_verified,
-            graduated: null, developerHoldingPct: null, momentum: null, smartMoney: null,
+            graduated: null, developerHoldingPct: null, momentum: null, smartMoney: null, liquidity: null,
           },
           assessedAt: new Date().toISOString(),
         };
@@ -239,11 +243,27 @@ export async function runCycle(): Promise<CycleResult> {
       // so it can never turn a FAIL into a PASS. "buying"/"holding"/"none"
       // add 0; "mixed" -5; "out" -10. On any API failure the PASS stands
       // and the gap is recorded in the reasons — same rule as Top Holders.
+      let smInput: SmartMoneyInput | null = null;
       if (a.verdict === "PASS" && coingecko.mode === "pro") {
         const sm = await enrichSmartMoney(mint, info.value.symbol ?? null);
         if (sm) {
           db.saveSmartMoney(mint, sm);
+          smInput = sm;
           a = assess(mint, info.value, rpc, thInput, { momentum, smartMoney: sm });
+        }
+      }
+      // G4 — liquidity events (PASS-only, pro mode only). Runs only on
+      // candidates that already PASS after the Top Holders re-check + G1,
+      // so it can only flip a PASS to FAIL on a measured drain (danger),
+      // never turn a FAIL into a PASS. On any API failure the PASS stands
+      // and the gap is recorded in the reasons — same rule as Top Holders/G1.
+      if (a.verdict === "PASS" && coingecko.mode === "pro") {
+        const liq = await enrichLiquidity(mint, p.attributes.address);
+        if (liq) {
+          db.saveLiquidity(p.attributes.address, mint, liq.input, liq.events);
+          a = assess(mint, info.value, rpc, thInput, { momentum, smartMoney: smInput, liquidity: liq.input });
+        } else {
+          a.reasons.push("Note — liquidity events unavailable (call failed); verdict unchanged.");
         }
       }
       assessments.push(a);
@@ -342,14 +362,165 @@ async function enrichSmartMoney(mint: string, symbol: string | null): Promise<Sm
   }
 }
 
+/** G4 — liquidity events for one pool (PASS-only, pro mode). Fetch order:
+ *  1. liquidity_events (up to 3 pages) — a 400 means the DEX is not
+ *     tracked (pump-fun etc.): return an `unavailable` input naming the
+ *     DEX, saved like any other level (a gap, never "safe"). Any other
+ *     transport error -> null (caller keeps the PASS and records the gap).
+ *  2. poolInfo — the CURRENT reserve, the honest denominator. On failure
+ *     the reserve stays null and the absolute fallbacks apply ($25k watch
+ *     / $100k danger); the stored discovery-time reserve is NEVER used as
+ *     the denominator — it goes stale within minutes (Lucy read 126%
+ *     against it), and a stale denominator is worse than none.
+ *  3. Migration guard — ONLY when the drain (without the guard) reaches
+ *     danger: tokenPools for another live pool of the same mint (reserve
+ *     >= $1,000). If one exists the signal is recomputed as `migrated`.
+ *     If the guard call itself fails, the danger stands without it (and
+ *     the warning is logged — a failed guard must not silently rescue a
+ *     drain, nor silently condemn a migration). */
+async function enrichLiquidity(
+  mint: string,
+  poolAddress: string,
+): Promise<{ input: LiquidityInput; events: LiquidityEvent[] } | null> {
+  try {
+    const ev = await coingecko.liquidityEvents(poolAddress);
+    let currentReserve: number | null = null;
+    try {
+      const pi = await coingecko.poolInfo(poolAddress);
+      currentReserve = num(pi.value.reserve_in_usd);
+    } catch (err) {
+      console.warn(`[agent] poolInfo failed for ${poolAddress.slice(0, 8)}… (${mint.slice(0, 8)}…): ${(err as Error).message} — absolute fallbacks apply`);
+    }
+    const prelim = liquiditySignal(ev.value.events, currentReserve, {
+      otherLivePool: null,
+      truncated: ev.value.truncated,
+      source: ev.provenance.source,
+      fetchedAt: ev.provenance.fetchedAt,
+    });
+    let input = prelim;
+    if (prelim.level === "danger") {
+      try {
+        const pools = await coingecko.tokenPools(mint);
+        const other =
+          pools.value
+            .filter((p) => p.address !== poolAddress && (p.reserveUsd ?? 0) >= LIQUIDITY_MIGRATION_MIN_RESERVE_USD)
+            .sort((a, b) => (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0))[0] ?? null;
+        if (other) {
+          input = liquiditySignal(ev.value.events, currentReserve, {
+            otherLivePool: { poolAddress: other.address, dexId: other.dexId, reserveUsd: other.reserveUsd },
+            truncated: ev.value.truncated,
+            source: ev.provenance.source,
+            fetchedAt: ev.provenance.fetchedAt,
+          });
+        }
+      } catch (err) {
+        console.warn(`[agent] tokenPools (migration guard) failed for ${mint.slice(0, 8)}…: ${(err as Error).message} — danger stands without the guard`);
+      }
+    }
+    return { input, events: ev.value.events };
+  } catch (err) {
+    const msg = (err as Error).message;
+    if (msg.includes("CoinGecko 400")) {
+      const pool = db.getPool(poolAddress);
+      const reason = `the ${pool?.dex ?? "unknown"} DEX is not tracked by the CoinGecko liquidity_events endpoint (Solana: PumpSwap + Meteora DAMM v2 only)`;
+      const fetchedAt = new Date().toISOString();
+      return { input: liquidityUnavailable(reason, "GET /networks/solana/pools/{address}/liquidity_events", fetchedAt), events: [] };
+    }
+    console.warn(`[agent] liquidity events failed for ${mint.slice(0, 8)}…: ${msg}`);
+    return null;
+  }
+}
+
+/** Full re-assessment of one already-PASS token, shared by the G1 backfill
+ *  and the G4 liquidity monitor: token/info -> RPC -> stored momentum ->
+ *  Top Holders -> smart money -> liquidity. PASS-only (the caller only
+ *  passes PASS tokens; a re-assessment that no longer passes is recorded
+ *  as a flip, never silently kept).
+ *
+ *  `freshEnrichment: true` (backfill): re-fetch Top Holders + smart money
+ *  fresh, exactly as the original backfill did. `false` (monitor): re-apply
+ *  the STORED Top Holders + smart money rows, so the monitor measures
+ *  liquidity — not concentration or trader stance — and burns no extra
+ *  calls on signals it is not watching. Fresh in both paths: token/info,
+ *  RPC, stored momentum, liquidity.
+ *
+ *  `liqOverride`: a pre-measured liquidity result (the monitor already
+ *  fetched it to decide whether the level changed) — re-used instead of
+ *  fetching twice. Returns the new assessment plus whether the smart-money
+ *  and liquidity steps ran. */
+async function reassessPassToken(
+  t: { mint: string; name: string | null; symbol: string | null; pool_address: string | null },
+  opts: { freshEnrichment: boolean },
+  liqOverride?: { input: LiquidityInput; events: LiquidityEvent[] },
+): Promise<{ a: Assessment; smartMoneyRan: boolean; liquidityRan: boolean }> {
+  const info = await coingecko.tokenInfo(t.mint);
+  const rpc = await verifyMint(t.mint, t.pool_address ? [t.pool_address] : []);
+  const storedMomentum = db.getMomentum(t.mint);
+  let thInput: TopHoldersInput | null = null;
+  let a = assess(t.mint, info.value, rpc, null, { momentum: storedMomentum });
+  if (a.verdict === "PASS" && coingecko.hasTopHolders) {
+    if (opts.freshEnrichment) {
+      try {
+        const th = await coingecko.topHolders(t.mint);
+        const top10Bps = cgTop10ShareBps(th.value, t.pool_address ? [t.pool_address] : []);
+        db.saveTopHolders(t.mint, th.value, top10Bps, th.provenance.source, th.provenance.fetchedAt);
+        thInput = { holders: th.value, top10ShareBps: top10Bps, source: th.provenance.source, fetchedAt: th.provenance.fetchedAt };
+        a = assess(t.mint, info.value, rpc, thInput, { momentum: storedMomentum });
+      } catch (err) {
+        a.reasons.push(`Note — CoinGecko Top Holders unavailable (${(err as Error).message}); concentration from Solana RPC / CoinGecko distribution only.`);
+      }
+    } else {
+      const storedTh = db.getTopHolders(t.mint);
+      if (storedTh) {
+        thInput = { holders: storedTh.holders, top10ShareBps: storedTh.top10ShareBps, source: storedTh.source, fetchedAt: storedTh.fetchedAt };
+        a = assess(t.mint, info.value, rpc, thInput, { momentum: storedMomentum });
+      }
+    }
+  }
+  let smInput: SmartMoneyInput | null = null;
+  let smartMoneyRan = false;
+  if (a.verdict === "PASS" && coingecko.mode === "pro") {
+    if (opts.freshEnrichment) {
+      const sm = await enrichSmartMoney(t.mint, t.symbol);
+      if (sm) {
+        db.saveSmartMoney(t.mint, sm);
+        smInput = sm;
+        smartMoneyRan = true;
+        a = assess(t.mint, info.value, rpc, thInput, { momentum: storedMomentum, smartMoney: sm });
+      } else {
+        a.reasons.push("Note — smart money unavailable (top_traders call failed); verdict unchanged.");
+      }
+    } else {
+      const storedSm = db.getSmartMoney(t.mint);
+      if (storedSm) {
+        smInput = storedSm;
+        a = assess(t.mint, info.value, rpc, thInput, { momentum: storedMomentum, smartMoney: storedSm });
+      }
+    }
+  }
+  let liquidityRan = false;
+  if (a.verdict === "PASS" && coingecko.mode === "pro" && t.pool_address) {
+    const liq = liqOverride ?? (await enrichLiquidity(t.mint, t.pool_address));
+    if (liq) {
+      db.saveLiquidity(t.pool_address, t.mint, liq.input, liq.events);
+      a = assess(t.mint, info.value, rpc, thInput, { momentum: storedMomentum, smartMoney: smInput, liquidity: liq.input });
+      liquidityRan = true;
+    } else {
+      a.reasons.push("Note — liquidity events unavailable (call failed); verdict unchanged.");
+    }
+  }
+  return { a, smartMoneyRan, liquidityRan };
+}
+
 /** G1 backfill — enrich the tokens that ALREADY PASS with smart money, so
  *  the two live PASS tokens (Lucy, Seter) get a smart-money verdict without
  *  waiting for them to re-appear in the discovery feed. Full re-assessment
- *  (token/info -> RPC -> Top Holders -> smart money) with the stored
- *  momentum re-applied; PASS-only (FAIL/CONFLICT/NEEDS_REVIEW are never
- *  touched). The re-assessment can move a score by the smart-money
- *  downgrade (mixed −5, out −10) or by fresh live data — never by the
- *  smart-money step raising it. */
+ *  via reassessPassToken (fresh Top Holders + smart money + liquidity);
+ *  PASS-only (FAIL/CONFLICT/NEEDS_REVIEW are never touched). The
+ *  re-assessment can move a score by the smart-money downgrade (mixed −5,
+ *  out −10), by the G4 liquidity level (watch/migrated −5, danger flips
+ *  PASS -> FAIL), or by fresh live data — never by the smart-money step
+ *  raising it. */
 export async function enrichPassTokens(): Promise<{ reviewed: number; enriched: number; flipped: number; errors: string[] }> {
   const pass = db.listTokensByVerdict("PASS");
   const errors: string[] = [];
@@ -357,32 +528,8 @@ export async function enrichPassTokens(): Promise<{ reviewed: number; enriched: 
   let flipped = 0;
   for (const t of pass) {
     try {
-      const info = await coingecko.tokenInfo(t.mint);
-      const rpc = await verifyMint(t.mint, t.pool_address ? [t.pool_address] : []);
-      const storedMomentum = db.getMomentum(t.mint);
-      let thInput: TopHoldersInput | null = null;
-      let a = assess(t.mint, info.value, rpc, null, { momentum: storedMomentum });
-      if (a.verdict === "PASS" && coingecko.hasTopHolders) {
-        try {
-          const th = await coingecko.topHolders(t.mint);
-          const top10Bps = cgTop10ShareBps(th.value, t.pool_address ? [t.pool_address] : []);
-          db.saveTopHolders(t.mint, th.value, top10Bps, th.provenance.source, th.provenance.fetchedAt);
-          thInput = { holders: th.value, top10ShareBps: top10Bps, source: th.provenance.source, fetchedAt: th.provenance.fetchedAt };
-          a = assess(t.mint, info.value, rpc, thInput, { momentum: storedMomentum });
-        } catch (err) {
-          a.reasons.push(`Note — CoinGecko Top Holders unavailable (${(err as Error).message}); concentration from Solana RPC / CoinGecko distribution only.`);
-        }
-      }
-      if (a.verdict === "PASS" && coingecko.mode === "pro") {
-        const sm = await enrichSmartMoney(t.mint, t.symbol);
-        if (sm) {
-          db.saveSmartMoney(t.mint, sm);
-          a = assess(t.mint, info.value, rpc, thInput, { momentum: storedMomentum, smartMoney: sm });
-          enriched += 1;
-        } else {
-          a.reasons.push("Note — smart money unavailable (top_traders call failed); verdict unchanged.");
-        }
-      }
+      const { a, smartMoneyRan } = await reassessPassToken(t, { freshEnrichment: true });
+      if (smartMoneyRan) enriched += 1;
       if (a.verdict !== "PASS") flipped += 1;
       db.saveAssessment(a, { name: t.name, symbol: t.symbol, poolAddress: t.pool_address });
       db.logDecision("smart-money-backfill", a, t.pool_address);
@@ -391,6 +538,64 @@ export async function enrichPassTokens(): Promise<{ reviewed: number; enriched: 
     }
   }
   return { reviewed: pass.length, enriched, flipped, errors };
+}
+
+/** G4 monitor — re-measure liquidity for every token that currently
+ *  PASSes, and re-assess when the level changed (or on first run with no
+ *  stored row). The measurement itself is cheap (liquidity_events +
+ *  poolInfo, + tokenPools only on a danger reading); the full
+ *  re-assessment runs only when the change touches a score-affecting
+ *  level (watch/danger/migrated on either side of the change) — a
+ *  clean <-> unavailable flip only updates the stored row and the card,
+ *  it does not rewrite the verdict. A danger reading flips PASS -> FAIL
+ *  (measured, decision logged as "liquidity-watch"). */
+export async function refreshLiquidityForPassTokens(): Promise<{
+  reviewed: number;
+  enriched: number;
+  watch: number;
+  danger: number;
+  migrated: number;
+  unavailable: number;
+  flipped: number;
+  errors: string[];
+}> {
+  const pass = db.listTokensByVerdict("PASS");
+  const errors: string[] = [];
+  let enriched = 0;
+  let flipped = 0;
+  const counts = { watch: 0, danger: 0, migrated: 0, unavailable: 0 };
+  const scoreAffecting = (l: string): boolean => l === "watch" || l === "danger" || l === "migrated";
+  for (const t of pass) {
+    try {
+      if (!t.pool_address) {
+        errors.push(`${t.mint}: no pool address stored`);
+        continue;
+      }
+      const prev = db.getLiquidity(t.mint);
+      const liq = await enrichLiquidity(t.mint, t.pool_address);
+      if (!liq) {
+        errors.push(`${t.mint}: liquidity events call failed`);
+        continue;
+      }
+      db.saveLiquidity(t.pool_address, t.mint, liq.input, liq.events);
+      const level = liq.input.level;
+      if (level === "watch") counts.watch += 1;
+      if (level === "danger") counts.danger += 1;
+      if (level === "migrated") counts.migrated += 1;
+      if (level === "unavailable") counts.unavailable += 1;
+      const changed = prev === null || prev.level !== level;
+      if (changed && (prev === null || scoreAffecting(level) || scoreAffecting(prev.level))) {
+        const { a } = await reassessPassToken(t, { freshEnrichment: false }, liq);
+        if (a.verdict !== "PASS") flipped += 1;
+        db.saveAssessment(a, { name: t.name, symbol: t.symbol, poolAddress: t.pool_address });
+        db.logDecision("liquidity-watch", a, t.pool_address);
+        enriched += 1;
+      }
+    } catch (err) {
+      errors.push(`${t.mint}: ${(err as Error).message}`);
+    }
+  }
+  return { reviewed: pass.length, enriched, ...counts, flipped, errors };
 }
 
 export async function reReviewStale(): Promise<{ reviewed: number; converted: Assessment[]; errors: string[] }> {
@@ -409,7 +614,7 @@ export async function reReviewStale(): Promise<{ reviewed: number; converted: As
             mintAuthorityCg: info.value.mint_authority, freezeAuthorityCg: info.value.freeze_authority,
             mintAuthorityRpc: undefined, freezeAuthorityRpc: undefined, rpcParsed: false,
             top10ShareBpsRpc: null, top10Cg: null, top10CgHoldersBps: null, topHoldersSource: null, gtVerified: info.value.gt_verified,
-            graduated: null, developerHoldingPct: null, momentum: null, smartMoney: null,
+            graduated: null, developerHoldingPct: null, momentum: null, smartMoney: null, liquidity: null,
           },
           assessedAt: new Date().toISOString(),
         };
