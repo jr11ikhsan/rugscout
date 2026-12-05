@@ -5,12 +5,16 @@
 // liquidity-watch (G4 backfill/monitor: re-measure liquidity events for
 // PASS tokens, re-assess on a level change, PASS-only) |
 // outcome (G19: +24h outcome for every mint that ever PASSed — read-only
-// on scores/verdicts, idempotent).
+// on scores/verdicts, idempotent) |
+// snapshot (G10: regenerate the daily static Pages snapshot from the live
+// DB — public/index.html, the file GitHub Pages serves; static HTML only,
+// leak-checked after every run).
 import { config } from "./config.js";
 import { coingecko } from "./coingecko.js";
 import * as db from "./db.js";
 import { runCycle, refreshWatchlistPrices, reReviewStale, enrichPassTokens, refreshLiquidityForPassTokens } from "./agent.js";
 import { runOutcomeCheck } from "./outcome.js";
+import { writeSnapshot } from "./snapshot.js";
 import { writeBrief } from "./brief.js";
 import { startServer } from "./server.js";
 
@@ -121,6 +125,18 @@ async function doOutcome(): Promise<void> {
   for (const e of r.errors) console.warn(`  ! ${e}`);
 }
 
+async function doSnapshot(): Promise<void> {
+  db.openDb();
+  console.log("[rugscout] generating daily Pages snapshot from the live DB (static HTML only, no API calls)…");
+  const r = writeSnapshot();
+  console.log(
+    `[rugscout] snapshot written: ${r.path} (${r.bytes} bytes, generated ${r.generatedAt})`,
+  );
+  console.log(
+    `[rugscout] cycles=${r.cycles} tokens=${r.tokens} decisions=${r.decisions} PASS-live=${r.passLive} FAIL=${r.fail} NEEDS_REVIEW=${r.needsReview} CONFLICT=${r.conflicts} outcomes=${r.outcomes} ${JSON.stringify(r.outcomeCounts)}`,
+  );
+}
+
 if (cmd === "scout") {
   await doScout();
 } else if (cmd === "re-review") {
@@ -131,6 +147,8 @@ if (cmd === "scout") {
   await doLiquidityWatch();
 } else if (cmd === "outcome") {
   await doOutcome();
+} else if (cmd === "snapshot") {
+  await doSnapshot();
 } else if (cmd === "serve") {
   await doServe();
 } else if (cmd === "refresh") {
@@ -142,6 +160,6 @@ if (cmd === "scout") {
   console.log(`[rugscout] brief written: ${b.path}`);
   console.log(JSON.stringify(b.summary, null, 2));
 } else {
-  console.error(`unknown command: ${cmd}\nusage: scout | serve | refresh | brief | re-review | smart-money | liquidity-watch | outcome`);
+  console.error(`unknown command: ${cmd}\nusage: scout | serve | refresh | brief | re-review | smart-money | liquidity-watch | outcome | snapshot`);
   process.exit(1);
 }

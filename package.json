@@ -19,6 +19,8 @@
     "probe": "npm run build && node dist/probe.js",
     "liquidity-watch": "npm run build && node dist/cli.js liquidity-watch",
     "outcome": "npm run build && node dist/cli.js outcome",
+    "snapshot": "npm run build && node dist/cli.js snapshot && node scripts/check-snapshot-leak.mjs",
+    "snapshot:check-leak": "node scripts/check-snapshot-leak.mjs",
     "re-review": "npm run build && node dist/cli.js re-review",
     "refresh": "npm run build && node dist/cli.js refresh",
     "scout": "npm run build && node dist/cli.js scout",
