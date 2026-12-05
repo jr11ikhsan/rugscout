@@ -565,6 +565,11 @@ export async function refreshLiquidityForPassTokens(): Promise<{
   let flipped = 0;
   const counts = { watch: 0, danger: 0, migrated: 0, unavailable: 0 };
   const scoreAffecting = (l: string): boolean => l === "watch" || l === "danger" || l === "migrated";
+  // Quota audit: the README promises every CoinGecko call is logged. The
+  // backfill/monitor paths never logged theirs (the G1 backfill has the
+  // same gap — out of G4 scope); snapshot the in-memory call log here so
+  // the monitor's calls land in calls_log under "liquidity-watch".
+  const callsBefore = coingecko.callLog.length;
   for (const t of pass) {
     try {
       if (!t.pool_address) {
@@ -595,6 +600,7 @@ export async function refreshLiquidityForPassTokens(): Promise<{
       errors.push(`${t.mint}: ${(err as Error).message}`);
     }
   }
+  db.logCalls("liquidity-watch", coingecko.callLog.slice(callsBefore));
   return { reviewed: pass.length, enriched, ...counts, flipped, errors };
 }
 
