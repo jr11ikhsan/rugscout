@@ -160,6 +160,7 @@ function renderWatchlist() {
       <div class="meta">GT Score: ${t.gt_score == null ? 'n/a' : t.gt_score.toFixed(1)} · Honeypot: <b>${esc(t.honeypot ?? 'unknown')}</b> · Assessed: ${esc(t.assessed_at)}</div>
       <div class="meta">Momentum: ${t.momentum ? `<b>${t.momentum.momentumScore}/100</b> · buyers ${t.momentum.buyShare == null ? 'n/a' : (t.momentum.buyShare * 100).toFixed(0) + '%'} of unique traders (1h+6h) · last-hour volume ${t.momentum.accel == null ? 'n/a' : t.momentum.accel.toFixed(2) + '×'} its 24h average · ${esc(t.momentum.source)} @ ${esc(t.momentum.fetchedAt)}` : 'not measured (no trades in pool data)'}</div>
       <div class="meta">Smart money: ${t.smartMoney ? `<b>${esc(t.smartMoney.verdict)}</b> — ${esc(t.smartMoney.text)} · ${t.smartMoney.stillHolding} of ${t.smartMoney.realTraders} real top traders still holding (${t.smartMoney.scanned} scanned, ${t.smartMoney.likelyBots} likely bots + ${t.smartMoney.neverBought} never-bought skipped) · ${esc(t.smartMoney.source)} @ ${esc(t.smartMoney.fetchedAt)}` : 'not measured (PASS-only, Analyst mode)'}</div>
+      <div class="meta">Liquidity: ${t.liquidity ? `<b>${esc(t.liquidity.level)}</b> — ${esc(t.liquidity.text)} · ${esc(t.liquidity.source)} @ ${esc(t.liquidity.fetchedAt)}` : 'not measured (PASS-only, Analyst mode)'}</div>
       <ul class="reasons">${t.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
       ${holdersHtml}
       <details><summary class="meta">Signals (CoinGecko vs Solana RPC)</summary><pre>${esc(JSON.stringify(t.signals, null, 2))}</pre></details>
