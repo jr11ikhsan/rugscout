@@ -401,7 +401,12 @@ export function liquiditySignal(
   const adds = inWindow.filter((e) => e.kind === "add");
   const removes = inWindow.filter((e) => e.kind === "remove");
   const vol = (e: import("./coingecko.js").LiquidityEvent): number | null => {
-    const n = Number(e.volumeUsd);
+    // The client already parsed volume_usd to a number (or null when the
+    // attribute was missing/unparsable). null must stay null — Number(null)
+    // is 0, and a $0 remove would silently hide an unreadable event.
+    const v = e.volumeUsd;
+    if (v === null || v === undefined) return null;
+    const n = Number(v);
     return Number.isFinite(n) && n >= 0 ? n : null;
   };
   const addedUsd24h = adds.reduce((s, e) => s + (vol(e) ?? 0), 0);
