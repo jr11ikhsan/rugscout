@@ -109,6 +109,17 @@ export interface WalletPnlAttrs {
   }>;
 }
 
+export interface LiquidityEvent {
+  kind: "add" | "remove"; // direction is carried by kind — amounts are always positive
+  volumeUsd: number | null; // combined USD value of both tokens in the event
+  baseAmount: string | null;
+  quoteAmount: string | null;
+  txFrom: string | null; // sender of the add/remove (future: deployer attribution)
+  txHash: string | null;
+  blockTimestamp: string | null; // ISO timestamp of the event
+  blockNumber: number | null;
+}
+
 export interface CallRecord {
   endpoint: string;
   status: number;
@@ -438,6 +449,121 @@ export class CoinGeckoClient {
       return { address: a.address, percentage: a.percentage ?? a.share ?? "unknown" };
     });
     return { value: holders, provenance: this.prov(label, mint, fetchedAt) };
+  }
+  /** [8b] Single pool (G4 denominator): current reserve/FDV of one pool.
+   *  G4 needs a CURRENT reserve to judge a removal honestly: the reserve
+   *  stored at discovery is minutes old for a fresh candidate (fine) but
+   *  hours stale for a backfill re-check (a $92k remove vs a $73k
+   *  discovery-time reserve reads as 126% — nonsense). The honest
+   *  denominator is (current reserve + removed in 24h): the share of the
+   *  pool's recent peak liquidity that was pulled. 1 credit per call in
+   *  pro mode; only ever called for PASS tokens, next to the
+   *  liquidity_events call. */
+  async poolInfo(poolAddress: string): Promise<Grounded<PoolAttrs>> {
+    const label = `GET /networks/${NETWORK}/pools/{address}`;
+    const { data, fetchedAt } = await this.get<{ data: { attributes: PoolAttrs } }>(
+      `${this.onchainPrefix}/networks/${NETWORK}/pools/${poolAddress}`,
+      label,
+    );
+    return { value: data.data.attributes, provenance: this.prov(label, poolAddress, fetchedAt) };
+  }
+
+  /** [8c] Top pools of one token (G4 migration guard): a drained pool is
+   *  a rug ONLY if the token has no other live pool — liquidity can
+   *  legitimately MOVE (graduation/migration) to a new pool. Before a
+   *  danger drain flips a PASS verdict to FAIL, the caller checks this
+   *  list: any other pool with reserve ≥ $1,000 means "migrated, not
+   *  rugged" and the flip is withheld. 1 credit per call, only ever
+   *  called when a drain is detected (rare). */
+  async tokenPools(mint: string): Promise<
+    Grounded<Array<{ address: string; name: string; reserveUsd: number | null; dexId: string | null }>>
+  > {
+    const label = `GET /networks/${NETWORK}/tokens/{address}/pools`;
+    const { data, fetchedAt } = await this.get<{
+      data: Array<{
+        id: string;
+        attributes: PoolAttrs;
+        relationships?: { dex?: { data?: { id?: string } } };
+      }>;
+    }>(`${this.onchainPrefix}/networks/${NETWORK}/tokens/${mint}/pools`, label);
+    const num = (s: string | null | undefined): number | null => {
+      if (s === null || s === undefined || s === "") return null;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : null;
+    };
+    return {
+      value: (data.data ?? []).map((p) => ({
+        address: p.attributes.address ?? p.id.replace(`${NETWORK}_`, ""),
+        name: p.attributes.name,
+        reserveUsd: num(p.attributes.reserve_in_usd),
+        dexId: p.relationships?.dex?.data?.id ?? null,
+      })),
+      provenance: this.prov(label, mint, fetchedAt),
+    };
+  }
+
+  /** [8] Liquidity events (G4, early-warning rug): add/remove liquidity
+   *  of ONE pool, newest first (assumed — verified by live probe, see
+   *  BUILD-LOG G4). Analyst+ plan. Docs (read firsthand 5 Dec 2026,
+   *  `pool-liquidity-events-contract-address`):
+   *  `GET /onchain/networks/{network}/pools/{pool_address}/liquidity_events`
+   *  Params: `kind` (add/remove), `volume_in_usd_greater_than`, `cursor`,
+   *  `per_page` (default 20, max 50). Response JSON:API —
+   *  `data[].attributes`: block_number, tx_hash, tx_from_address (the
+   *  SENDER of the add/remove), block_timestamp, kind, base/quote_token
+   *  _address, base/quote_token_amount (STRING, always POSITIVE — the
+   *  direction is carried by `kind`, never by the sign),
+   *  base/quote_token_price_in_usd, volume_in_usd (STRING, combined USD
+   *  value of both tokens). `meta.next_cursor` for the next page (null on
+   *  the last page); an invalid/expired cursor returns 400.
+   *  HARD COVERAGE LIMIT (docs): on Solana ONLY PumpSwap + Meteora DAMM
+   *  v2 are supported — any other DEX returns 400. A pool on a supported
+   *  DEX with no events returns 200 + `data: []`, not 404. Callers treat
+   *  a 400 as "endpoint does not cover this pool's DEX" (recorded as
+   *  `unavailable`, never as a failure or a signal). Up to 3 pages
+   *  (150 events) are fetched; `truncated` is true when more pages
+   *  remain — the signal then covers only the newest 150 events, and
+   *  says so. */
+  async liquidityEvents(
+    poolAddress: string,
+    maxPages = 3,
+  ): Promise<Grounded<{ events: LiquidityEvent[]; truncated: boolean }>> {
+    const label = `GET /networks/${NETWORK}/pools/{address}/liquidity_events`;
+    const events: LiquidityEvent[] = [];
+    let cursor: string | null | undefined;
+    let truncated = false;
+    let firstFetchedAt = "";
+    for (let page = 0; page < maxPages; page++) {
+      const qs = new URLSearchParams({ per_page: "50" });
+      if (cursor) qs.set("cursor", cursor);
+      const { data, fetchedAt } = await this.get<{
+        data: Array<{ attributes: Record<string, unknown> }>;
+        meta?: { next_cursor?: string | null };
+      }>(`${this.onchainPrefix}/networks/${NETWORK}/pools/${poolAddress}/liquidity_events?${qs}`, label);
+      if (!firstFetchedAt) firstFetchedAt = fetchedAt;
+      for (const d of data.data ?? []) {
+        const a = d.attributes as Record<string, unknown>;
+        const fnum = (v: unknown): number | null => {
+          if (v === null || v === undefined || v === "") return null;
+          const x = Number(v);
+          return Number.isFinite(x) ? x : null;
+        };
+        events.push({
+          kind: a.kind === "remove" ? "remove" : "add",
+          volumeUsd: fnum(a.volume_in_usd),
+          baseAmount: typeof a.base_token_amount === "string" ? a.base_token_amount : null,
+          quoteAmount: typeof a.quote_token_amount === "string" ? a.quote_token_amount : null,
+          txFrom: typeof a.tx_from_address === "string" ? a.tx_from_address : null,
+          txHash: typeof a.tx_hash === "string" ? a.tx_hash : null,
+          blockTimestamp: typeof a.block_timestamp === "string" ? a.block_timestamp : null,
+          blockNumber: typeof a.block_number === "number" ? a.block_number : null,
+        });
+      }
+      cursor = data.meta?.next_cursor ?? null;
+      if (!cursor) break;
+      if (page === maxPages - 1) truncated = true;
+    }
+    return { value: { events, truncated }, provenance: this.prov(label, poolAddress, firstFetchedAt) };
   }
 }
 
