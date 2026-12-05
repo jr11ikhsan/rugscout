@@ -203,9 +203,10 @@ credentials, and no private endpoint. The DB read uses the same
 `busy_timeout = 10s` as the other one-shot commands and retries on
 `SQLITE_BUSY`, so a concurrent serve cycle cannot break the generate.
 
-**Note: the daily cron that runs this refresh is set up separately by
-the main agent — it is NOT part of this round.** Until then the
-refresh above is run by hand once a day.
+**Note: the daily cron `rugscout-daily-refresh` runs this refresh every day at
+01:30 WIB from the main agent (set up 5 Dec 2026; script
+`~/workspace/hackathon-long-tail/scripts/daily-refresh.sh`).** Disable it
+after the Long Tail submission on 14 Dec 2026.
 
 ## Architecture
 
