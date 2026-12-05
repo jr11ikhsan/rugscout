@@ -14,6 +14,9 @@ export function openDb(): DatabaseSync {
   if (db) return db;
   mkdirSync(config.dataDir, { recursive: true });
   db = new DatabaseSync(join(config.dataDir, "rugscout.sqlite"));
+  // Serve + one-shot commands (outcome, liquidity-watch) write
+  // concurrently; wait up to 10s on a locked DB instead of failing fast.
+  db.exec("PRAGMA busy_timeout = 10000");
   db.exec(`
     CREATE TABLE IF NOT EXISTS pools (
       pool_address TEXT PRIMARY KEY,
@@ -137,6 +140,23 @@ export function openDb(): DatabaseSync {
       skipped_already_assessed INTEGER DEFAULT 0,
       credits_used INTEGER DEFAULT 0,
       mode TEXT
+    );
+    CREATE TABLE IF NOT EXISTS outcomes (
+      mint TEXT PRIMARY KEY,
+      decision_id INTEGER,
+      cycle_id TEXT,
+      decided_at TEXT NOT NULL,
+      due_at TEXT NOT NULL,
+      outcome TEXT NOT NULL,
+      final INTEGER NOT NULL,
+      checked_at TEXT NOT NULL,
+      price_at_verdict REAL,
+      price_at_check REAL,
+      reserve_at_verdict REAL,
+      reserve_at_check REAL,
+      lead_time_minutes REAL,
+      evidence_json TEXT NOT NULL,
+      notes TEXT NOT NULL
     );
   `);
   return db;
@@ -548,4 +568,123 @@ export function firstCycleAt(): string | null {
 
 export function listCycles(limit = 20): Array<Record<string, unknown>> {
   return openDb().prepare("SELECT * FROM cycles ORDER BY started_at DESC LIMIT ?").all(limit) as Array<Record<string, unknown>>;
+}
+
+/* ------------------------------------------------------- G19: outcomes */
+
+export type OutcomeValue = "RUN" | "RUG" | "PENDING" | "UNKNOWN";
+
+export interface OutcomeRow {
+  mint: string;
+  decisionId: number | null;
+  cycleId: string | null;
+  decidedAt: string;
+  dueAt: string;
+  outcome: OutcomeValue;
+  /** 1 = window elapsed, or terminal RUG — will not change on re-run. 0 = early/provisional call, re-checked at +24h. */
+  final: boolean;
+  checkedAt: string;
+  priceAtVerdict: number | null;
+  priceAtCheck: number | null;
+  reserveAtVerdict: number | null;
+  reserveAtCheck: number | null;
+  leadTimeMinutes: number | null;
+  evidence: Record<string, unknown>;
+  notes: string;
+}
+
+const OUTCOME_COLS =
+  "mint, decision_id, cycle_id, decided_at, due_at, outcome, final, checked_at, price_at_verdict, price_at_check, reserve_at_verdict, reserve_at_check, lead_time_minutes, evidence_json, notes";
+
+function outcomeRowFromDb(row: Record<string, unknown>): OutcomeRow {
+  return {
+    mint: row.mint as string,
+    decisionId: row.decision_id as number | null,
+    cycleId: row.cycle_id as string | null,
+    decidedAt: row.decided_at as string,
+    dueAt: row.due_at as string,
+    outcome: row.outcome as OutcomeValue,
+    final: (row.final as number) === 1,
+    checkedAt: row.checked_at as string,
+    priceAtVerdict: row.price_at_verdict as number | null,
+    priceAtCheck: row.price_at_check as number | null,
+    reserveAtVerdict: row.reserve_at_verdict as number | null,
+    reserveAtCheck: row.reserve_at_check as number | null,
+    leadTimeMinutes: row.lead_time_minutes as number | null,
+    evidence: JSON.parse(row.evidence_json as string),
+    notes: row.notes as string,
+  };
+}
+
+/** Earliest PASS decision per mint — the verdict whose +24h outcome is tracked. */
+export function listEverPass(): Array<{ mint: string; decisionId: number; cycleId: string; decidedAt: string; score: number | null; poolAddress: string | null }> {
+  const rows = openDb()
+    .prepare("SELECT id, cycle_id, mint, pool_address, score, decided_at FROM decisions WHERE verdict = 'PASS' ORDER BY decided_at ASC, id ASC")
+    .all() as Array<Record<string, unknown>>;
+  const seen = new Set<string>();
+  const out: Array<{ mint: string; decisionId: number; cycleId: string; decidedAt: string; score: number | null; poolAddress: string | null }> = [];
+  for (const r of rows) {
+    const mint = r.mint as string;
+    if (seen.has(mint)) continue;
+    seen.add(mint);
+    out.push({
+      mint,
+      decisionId: r.id as number,
+      cycleId: r.cycle_id as string,
+      decidedAt: r.decided_at as string,
+      score: r.score as number | null,
+      poolAddress: r.pool_address as string | null,
+    });
+  }
+  return out;
+}
+
+/**
+ * Idempotent upsert with transition guard: a final RUG is terminal (a
+ * rugged token cannot un-rug) and a final RUN never regresses to
+ * PENDING. PENDING and early (final=0) RUN rows may be updated — an
+ * early RUN can still flip to RUG if the token rugs before +24h.
+ * Returns "inserted" | "updated" | "kept" (guard refused the overwrite).
+ */
+export function saveOutcome(row: OutcomeRow): "inserted" | "updated" | "kept" {
+  const prev = getOutcome(row.mint);
+  if (prev) {
+    if (prev.outcome === "RUG" && prev.final) return "kept";
+    if (prev.final && prev.outcome === "RUN" && row.outcome !== "RUG") return "kept";
+  }
+  openDb()
+    .prepare(
+      `INSERT INTO outcomes (${OUTCOME_COLS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(mint) DO UPDATE SET decision_id=excluded.decision_id, cycle_id=excluded.cycle_id,
+         decided_at=excluded.decided_at, due_at=excluded.due_at, outcome=excluded.outcome,
+         final=excluded.final, checked_at=excluded.checked_at,
+         price_at_verdict=excluded.price_at_verdict, price_at_check=excluded.price_at_check,
+         reserve_at_verdict=excluded.reserve_at_verdict, reserve_at_check=excluded.reserve_at_check,
+         lead_time_minutes=excluded.lead_time_minutes, evidence_json=excluded.evidence_json,
+         notes=excluded.notes`,
+    )
+    .run(
+      row.mint, row.decisionId, row.cycleId, row.decidedAt, row.dueAt, row.outcome, row.final ? 1 : 0,
+      row.checkedAt, row.priceAtVerdict, row.priceAtCheck, row.reserveAtVerdict, row.reserveAtCheck,
+      row.leadTimeMinutes, JSON.stringify(row.evidence), row.notes,
+    );
+  return prev ? "updated" : "inserted";
+}
+
+export function getOutcome(mint: string): OutcomeRow | null {
+  const row = openDb().prepare(`SELECT ${OUTCOME_COLS} FROM outcomes WHERE mint = ?`).get(mint) as Record<string, unknown> | undefined;
+  return row ? outcomeRowFromDb(row) : null;
+}
+
+export function listOutcomes(): OutcomeRow[] {
+  const rows = openDb().prepare(`SELECT ${OUTCOME_COLS} FROM outcomes ORDER BY decided_at ASC`).all() as Array<Record<string, unknown>>;
+  return rows.map(outcomeRowFromDb);
+}
+
+/** Verdict counts over the live tokens table — outcome tracking must never move these. */
+export function verdictCounts(): Record<string, number> {
+  const rows = openDb().prepare("SELECT verdict, COUNT(*) AS c FROM tokens GROUP BY verdict").all() as Array<{ verdict: string; c: number }>;
+  const out: Record<string, number> = {};
+  for (const r of rows) out[r.verdict] = r.c;
+  return out;
 }
