@@ -1,11 +1,13 @@
 // RugScout CLI: scout (one autonomous cycle) | serve (dashboard + scheduler)
 // refresh (watchlist prices) | brief (write today's daily brief) |
 // re-review (re-run NEEDS_REVIEW tokens) | smart-money (G1 backfill: enrich
-// PASS tokens with top traders + wallet PnL, PASS-only, downgrade-only).
+// PASS tokens with top traders + wallet PnL, PASS-only, downgrade-only) |
+// liquidity-watch (G4 backfill/monitor: re-measure liquidity events for
+// PASS tokens, re-assess on a level change, PASS-only).
 import { config } from "./config.js";
 import { coingecko } from "./coingecko.js";
 import * as db from "./db.js";
-import { runCycle, refreshWatchlistPrices, reReviewStale, enrichPassTokens } from "./agent.js";
+import { runCycle, refreshWatchlistPrices, reReviewStale, enrichPassTokens, refreshLiquidityForPassTokens } from "./agent.js";
 import { writeBrief } from "./brief.js";
 import { startServer } from "./server.js";
 
@@ -40,6 +42,15 @@ async function doServe(): Promise<void> {
       const r = await runCycle();
       printCycle(r);
       writeBrief();
+      // G4 monitor: re-measure liquidity for PASS tokens after each cycle
+      // (NOT inside runCycle — its contract stays unchanged). Cheap when
+      // stable (2 calls per PASS token); re-assesses only on a level change.
+      const liq = await refreshLiquidityForPassTokens();
+      console.log(
+        `[rugscout] liquidity watch: reviewed=${liq.reviewed} watch=${liq.watch} danger=${liq.danger} ` +
+          `migrated=${liq.migrated} unavailable=${liq.unavailable} flipped=${liq.flipped} errors=${liq.errors.length}`,
+      );
+      for (const e of liq.errors) console.warn(`  ! ${e}`);
     } catch (err) {
       console.error(`[rugscout] cycle failed: ${(err as Error).message}`);
     }
@@ -76,12 +87,29 @@ async function doSmartMoney(): Promise<void> {
   for (const e of r.errors) console.warn(`  ! ${e}`);
 }
 
+async function doLiquidityWatch(): Promise<void> {
+  db.openDb();
+  console.log("[rugscout] re-measuring liquidity events for PASS tokens (G4 monitor)…");
+  const r = await refreshLiquidityForPassTokens();
+  console.log(
+    `[rugscout] liquidity-watch done: reviewed=${r.reviewed} enriched=${r.enriched} watch=${r.watch} ` +
+      `danger=${r.danger} migrated=${r.migrated} unavailable=${r.unavailable} flipped=${r.flipped} errors=${r.errors.length}`,
+  );
+  for (const e of r.errors) console.warn(`  ! ${e}`);
+  const watchlist = db.listWatchlist().filter((t) => t.verdict === "PASS" || t.liquidity !== null);
+  for (const t of watchlist) {
+    if (t.liquidity) console.log(`  ${t.symbol ?? t.mint.slice(0, 12)}… ${t.verdict} ${t.score === null ? "no-score" : `${t.score}/100`} — ${t.liquidity.level}: ${t.liquidity.text}`);
+  }
+}
+
 if (cmd === "scout") {
   await doScout();
 } else if (cmd === "re-review") {
   await doReReview();
 } else if (cmd === "smart-money") {
   await doSmartMoney();
+} else if (cmd === "liquidity-watch") {
+  await doLiquidityWatch();
 } else if (cmd === "serve") {
   await doServe();
 } else if (cmd === "refresh") {
@@ -93,6 +121,6 @@ if (cmd === "scout") {
   console.log(`[rugscout] brief written: ${b.path}`);
   console.log(JSON.stringify(b.summary, null, 2));
 } else {
-  console.error(`unknown command: ${cmd}\nusage: scout | serve | refresh | brief | re-review | smart-money`);
+  console.error(`unknown command: ${cmd}\nusage: scout | serve | refresh | brief | re-review | smart-money | liquidity-watch`);
   process.exit(1);
 }
