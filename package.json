@@ -18,6 +18,7 @@
     "dev": "tsc -p tsconfig.json --watch",
     "probe": "npm run build && node dist/probe.js",
     "liquidity-watch": "npm run build && node dist/cli.js liquidity-watch",
+    "outcome": "npm run build && node dist/cli.js outcome",
     "re-review": "npm run build && node dist/cli.js re-review",
     "refresh": "npm run build && node dist/cli.js refresh",
     "scout": "npm run build && node dist/cli.js scout",

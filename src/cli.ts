@@ -3,11 +3,14 @@
 // re-review (re-run NEEDS_REVIEW tokens) | smart-money (G1 backfill: enrich
 // PASS tokens with top traders + wallet PnL, PASS-only, downgrade-only) |
 // liquidity-watch (G4 backfill/monitor: re-measure liquidity events for
-// PASS tokens, re-assess on a level change, PASS-only).
+// PASS tokens, re-assess on a level change, PASS-only) |
+// outcome (G19: +24h outcome for every mint that ever PASSed — read-only
+// on scores/verdicts, idempotent).
 import { config } from "./config.js";
 import { coingecko } from "./coingecko.js";
 import * as db from "./db.js";
 import { runCycle, refreshWatchlistPrices, reReviewStale, enrichPassTokens, refreshLiquidityForPassTokens } from "./agent.js";
+import { runOutcomeCheck } from "./outcome.js";
 import { writeBrief } from "./brief.js";
 import { startServer } from "./server.js";
 
@@ -102,6 +105,21 @@ async function doLiquidityWatch(): Promise<void> {
   }
 }
 
+async function doOutcome(): Promise<void> {
+  db.openDb();
+  console.log("[rugscout] computing +24h outcomes for every mint that ever PASSed (read-only on scores/verdicts)…");
+  const r = await runOutcomeCheck();
+  console.log(
+    `[rugscout] outcome done: reviewed=${r.reviewed} RUN=${r.run} RUG=${r.rug} PENDING=${r.pending} ` +
+      `UNKNOWN=${r.unknown} inserted=${r.inserted} updated=${r.updated} kept=${r.kept} errors=${r.errors.length} credits=${r.creditsUsed}`,
+  );
+  console.log(`[rugscout] verdicts before=${JSON.stringify(r.verdictsBefore)} after=${JSON.stringify(r.verdictsAfter)} (must be identical — outcome tracking never flips a verdict)`);
+  for (const row of r.rows) {
+    console.log(`  ${row.outcome}${row.final ? "" : " (early)"} ${row.mint.slice(0, 12)}… decided=${row.decidedAt} due=${row.dueAt} lead=${row.leadTimeMinutes === null ? "n/a" : `${row.leadTimeMinutes} min`} — ${row.notes}`);
+  }
+  for (const e of r.errors) console.warn(`  ! ${e}`);
+}
+
 if (cmd === "scout") {
   await doScout();
 } else if (cmd === "re-review") {
@@ -110,6 +128,8 @@ if (cmd === "scout") {
   await doSmartMoney();
 } else if (cmd === "liquidity-watch") {
   await doLiquidityWatch();
+} else if (cmd === "outcome") {
+  await doOutcome();
 } else if (cmd === "serve") {
   await doServe();
 } else if (cmd === "refresh") {
@@ -121,6 +141,6 @@ if (cmd === "scout") {
   console.log(`[rugscout] brief written: ${b.path}`);
   console.log(JSON.stringify(b.summary, null, 2));
 } else {
-  console.error(`unknown command: ${cmd}\nusage: scout | serve | refresh | brief | re-review | smart-money | liquidity-watch`);
+  console.error(`unknown command: ${cmd}\nusage: scout | serve | refresh | brief | re-review | smart-money | liquidity-watch | outcome`);
   process.exit(1);
 }
