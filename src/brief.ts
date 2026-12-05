@@ -71,7 +71,7 @@ ${review.length ? review.map(line).join("\n") : "_None._"}
 
 - **PASS** = GT Score ≥ ${config.minGtScore}, not a honeypot, mint authority revoked on-chain, top-10 holders (excl. pool accounts) ≤ ${(config.maxTop10ShareBps / 100).toFixed(0)}%.
 - **FAIL** = honeypot, live mint authority, GT Score below threshold, or top-10 concentration above the cap. FAIL verdicts are permanent per mint and are never re-assessed.
-- **FAIL (liquidity)** = a PASS token whose only pool lost ≥50% of its recent peak liquidity in 24h with no other live pool — the verdict flips on measured evidence (the remove events, the fresh reserve, and a migration check), and the flip is logged in the decision log. A drain with another live pool ≥ $1,000 reads as `migrated`, not a rug — the verdict stands.
+- **FAIL (liquidity)** = a PASS token whose only pool lost ≥50% of its recent peak liquidity in 24h with no other live pool — the verdict flips on measured evidence (the remove events, the fresh reserve, and a migration check), and the flip is logged in the decision log. A drain with another live pool ≥ $1,000 reads as "migrated", not a rug — the verdict stands.
 - **CONFLICT** = CoinGecko and Solana RPC disagree on an authority. No final score is given; both values are shown in the dashboard.
 - **"unknown"** means unknown — honeypot status "unknown" is never rounded to "safe".
 - Prices are from the deepest pool per token, not an aggregate of all pools. Trades are "≤300 last trades (24h)" per pool.
