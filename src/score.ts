@@ -41,6 +41,8 @@ export interface Assessment {
     momentum: MomentumInput | null;
     /** Smart money (G1): one-line verdict, or null when not measured (non-PASS / keyless). */
     smartMoney: SmartMoneyInput | null;
+    /** Liquidity events (G4): drain level + measured amounts, or null when not measured (non-PASS / keyless). */
+    liquidity: LiquidityInput | null;
   };
   assessedAt: string;
 }
@@ -284,6 +286,238 @@ export function smartVerdict(wallets: SmartWallet[], symbol: string): { verdict:
   return { verdict: "mixed", text: `Smart money is split on ${symbol}: ${inn} of ${good.length} profitable top traders still in, ${out} out` };
 }
 
+/* ------------------------------------------------------------------ G4: liquidity events
+ * Liquidity events are measured ONLY for candidates that already PASS
+ * (scope PASS-only, pro mode): 1 liquidity_events call + 1 poolInfo call
+ * per PASS pool (+ 1 tokenPools call ONLY when a danger-level drain is
+ * found, as the migration guard). Source: GET /onchain/networks/{network}/
+ * pools/{pool_address}/liquidity_events (Analyst+), per_page=50, up to
+ * 3 pages (150 events), newest first.
+ *
+ * WHAT THE ENDPOINT DOES AND DOES NOT SAY (measured live 5 Dec 2026):
+ *  - It returns add/remove events with volume_in_usd (a STRING, always
+ *    positive — direction is carried by `kind`, never by the sign) and
+ *    tx_from_address (the sender — who pulled the liquidity).
+ *  - Its history carries NO initial add for any of the 3 live PASS pools
+ *    (Lucy, Seter, ACR each returned 0 add events), so a "net drain" is
+ *    NEVER computed from add−remove. The signal is removes vs the pool's
+ *    CURRENT reserve.
+ *  - Coverage is PumpSwap + Meteora DAMM v2 ONLY (docs + verified live:
+ *    a fresh pump-fun pool returns 400 "not tracked for this network or
+ *    DEX"). A 400 means "unavailable", never "safe".
+ *
+ * THE DENOMINATOR (the one design decision that matters): the drain share
+ * is removed-24h / (CURRENT reserve + removed-24h) — the share of the
+ * pool's recent peak liquidity that was pulled. The discovery-time reserve
+ * is NEVER the denominator: it goes stale within minutes (Lucy read 126%
+ * against it — a $92,802 remove vs a $73,686 discovery-time reserve).
+ * The current reserve comes from a fresh poolInfo call at measurement time.
+ *
+ * THE MIGRATION GUARD: a drain can be a pool MOVE, not a rug. When the
+ * drain reaches the danger threshold, the caller checks tokenPools for
+ * another live pool for the same mint (reserve >= $1,000). If one exists
+ * the level is `migrated`, the verdict stands, and the new pool is named.
+ * Measured live 5 Dec: Seter's DAMM v2 pool drained to $2.66 (99.9% of
+ * peak) but a meteora-dbc pool for the same mint holds $89,800 — a
+ * migration, not a rug. Without this guard Seter would wrongly flip FAIL.
+ * Lucy had NO other pool (reserve $0.01) — a confirmed drain.
+ *
+ * Effect on the verdict — the ONLY G4 effect that flips a verdict, and
+ * only on measured evidence: a `danger` reading (drain >= 50% of peak,
+ * no other live pool) is a hard FAIL in assess(). `watch` (>= 10% of
+ * peak) subtracts 5, `migrated` subtracts 5, `clean` adds 0, `unavailable`
+ * adds 0 with a reason line naming the gap. When the current reserve is
+ * unknown (poolInfo failed and no stored reserve), absolute fallbacks
+ * apply: >= $25k removed -> watch, >= $100k -> danger.
+ *
+ * Thresholds are builder-chosen v1 (5 Dec 2026). The two live cases sit
+ * far from the line (Lucy 100.0%, Seter 99.9% — danger; ACR 0% — clean),
+ * so no borderline tuning was needed; recalibrate after readings accrue. */
+
+export type LiquidityLevel = "clean" | "watch" | "danger" | "migrated" | "unavailable";
+
+export interface LiquidityInput {
+  level: LiquidityLevel;
+  /** One-line plain-words reading, e.g. "Liquidity drained: $92,802 removed in 24h (100.0% of the pool's recent peak $92,802) in 1 remove, largest $92,802 (100.0%) by XmZ37DAikh… at 2026-12-04T12:04:37Z; current reserve $0.01 — pool effectively empty." */
+  text: string;
+  events24h: number;
+  adds24h: number;
+  removes24h: number;
+  addedUsd24h: number;
+  removedUsd24h: number;
+  largestRemoveUsd: number | null;
+  /** Largest single remove as a fraction (0..1) of the recent peak; null when the peak is unknown. */
+  largestRemovePctOfPeak: number | null;
+  /** tx_from_address of the largest remove, or null when there is none. */
+  largestRemover: string | null;
+  /** ISO timestamp of the latest remove, or null when there is none. */
+  latestRemoveAt: string | null;
+  /** Current reserve from a fresh poolInfo call; null when it could not be read. */
+  currentReserveUsd: number | null;
+  /** Current reserve + removed in 24h; null when neither is known. */
+  peakReserveUsd: number | null;
+  /** Another live pool for the same mint (migration guard), or null. */
+  otherLivePool: { poolAddress: string; dexId: string | null; reserveUsd: number | null } | null;
+  /** All events returned by the endpoint (any age), before the 24h filter. */
+  totalEvents: number;
+  /** True when the endpoint had more pages than the 3-page cap — 24h totals are a lower bound. */
+  truncated: boolean;
+  /** Why the level is `unavailable` (DEX not tracked, etc.), or null. */
+  unavailableReason: string | null;
+  source: string;
+  fetchedAt: string;
+}
+
+export const LIQUIDITY_WINDOW_MS = 24 * 60 * 60 * 1000;
+export const LIQUIDITY_WATCH_PCT = 0.1;
+export const LIQUIDITY_DANGER_PCT = 0.5;
+export const LIQUIDITY_FALLBACK_WATCH_USD = 25_000;
+export const LIQUIDITY_FALLBACK_DANGER_USD = 100_000;
+export const LIQUIDITY_MIGRATION_MIN_RESERVE_USD = 1_000;
+
+const fmtUsd = (n: number): string =>
+  `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+const fmtPct = (f: number): string => `${(f * 100).toFixed(1)}%`;
+
+/** Pure G4 signal: events (any age) + current reserve + migration guard -> level + text. */
+export function liquiditySignal(
+  events: import("./coingecko.js").LiquidityEvent[],
+  currentReserveUsd: number | null,
+  opts: {
+    otherLivePool: LiquidityInput["otherLivePool"];
+    truncated: boolean;
+    source: string;
+    fetchedAt: string;
+    nowMs?: number;
+  },
+): LiquidityInput {
+  const nowMs = opts.nowMs ?? Date.now();
+  const windowStart = nowMs - LIQUIDITY_WINDOW_MS;
+  const inWindow = events.filter((e) => {
+    if (e.blockTimestamp === null) return false;
+    const t = Date.parse(e.blockTimestamp);
+    return Number.isFinite(t) && t >= windowStart && t <= nowMs;
+  });
+  const adds = inWindow.filter((e) => e.kind === "add");
+  const removes = inWindow.filter((e) => e.kind === "remove");
+  const vol = (e: import("./coingecko.js").LiquidityEvent): number | null => {
+    const n = Number(e.volumeUsd);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  };
+  const addedUsd24h = adds.reduce((s, e) => s + (vol(e) ?? 0), 0);
+  const removedUsd24h = removes.reduce((s, e) => s + (vol(e) ?? 0), 0);
+  const unknownUsdRemoves = removes.filter((e) => vol(e) === null).length;
+  let largest: import("./coingecko.js").LiquidityEvent | null = null;
+  for (const e of removes) {
+    const v = vol(e);
+    if (v !== null && (largest === null || v > (vol(largest) ?? 0))) largest = e;
+  }
+  const largestRemoveUsd = largest === null ? null : vol(largest);
+  const latestRemoveAt = removes
+    .map((e) => e.blockTimestamp)
+    .filter((t): t is string => t !== null && Number.isFinite(Date.parse(t)))
+    .sort()
+    .at(-1) ?? null;
+  const peakReserveUsd =
+    currentReserveUsd === null ? null : currentReserveUsd + removedUsd24h;
+  const totalPct = peakReserveUsd !== null && peakReserveUsd > 0 ? removedUsd24h / peakReserveUsd : null;
+  const largestPct =
+    largestRemoveUsd !== null && peakReserveUsd !== null && peakReserveUsd > 0
+      ? largestRemoveUsd / peakReserveUsd
+      : null;
+  const reserveTxt = currentReserveUsd === null ? "unknown" : fmtUsd(currentReserveUsd);
+  const truncTxt = opts.truncated ? " (history truncated at 150 events — 24h totals are a lower bound)" : "";
+
+  let level: LiquidityLevel;
+  let text: string;
+  if (removes.length === 0) {
+    level = "clean";
+    text =
+      adds.length === 0
+        ? `No liquidity events in the last 24h; current reserve ${reserveTxt}.${truncTxt}`
+        : `No liquidity removed in the last 24h (${adds.length} add${adds.length > 1 ? "s" : ""}, ${fmtUsd(addedUsd24h)} added); current reserve ${reserveTxt}.${truncTxt}`;
+  } else if (unknownUsdRemoves === removes.length) {
+    // Removes exist but none could be sized — refuse to call it clean.
+    level = "watch";
+    text = `Liquidity watch: ${removes.length} remove${removes.length > 1 ? "s" : ""} in the last 24h but their USD value could not be read — sized as watch, not clean; current reserve ${reserveTxt}.${truncTxt}`;
+  } else if (totalPct !== null && largestPct !== null) {
+    const danger = totalPct >= LIQUIDITY_DANGER_PCT || largestPct >= LIQUIDITY_DANGER_PCT;
+    const watch = totalPct >= LIQUIDITY_WATCH_PCT || largestPct >= LIQUIDITY_WATCH_PCT;
+    if (danger && opts.otherLivePool) {
+      level = "migrated";
+      text = `Liquidity moved, not rugged: the assessed pool lost ${fmtUsd(removedUsd24h)} in 24h (${fmtPct(totalPct)} of its recent peak ${fmtUsd(peakReserveUsd ?? 0)}) but this token still trades in another live pool (${opts.otherLivePool.dexId ?? "unknown DEX"} ${opts.otherLivePool.poolAddress}, reserve ${opts.otherLivePool.reserveUsd === null ? "unknown" : fmtUsd(opts.otherLivePool.reserveUsd)}); verdict kept.${truncTxt}`;
+    } else if (danger) {
+      level = "danger";
+      text = `Liquidity drained: ${fmtUsd(removedUsd24h)} removed in 24h (${fmtPct(totalPct)} of the pool's recent peak ${fmtUsd(peakReserveUsd ?? 0)}) in ${removes.length} remove${removes.length > 1 ? "s" : ""}, largest ${largestRemoveUsd === null ? "unknown" : fmtUsd(largestRemoveUsd)} (${largestPct === null ? "n/a" : fmtPct(largestPct)}) by ${largest?.txFrom ?? "unknown"}${latestRemoveAt ? ` at ${latestRemoveAt}` : ""}; current reserve ${reserveTxt} — pool effectively empty.${truncTxt}`;
+    } else if (watch) {
+      level = "watch";
+      text = `Liquidity watch: ${fmtUsd(removedUsd24h)} removed in 24h (${fmtPct(totalPct)} of the pool's recent peak ${fmtUsd(peakReserveUsd ?? 0)}) in ${removes.length} remove${removes.length > 1 ? "s" : ""}, largest ${largestRemoveUsd === null ? "unknown" : fmtUsd(largestRemoveUsd)} (${largestPct === null ? "n/a" : fmtPct(largestPct)}) by ${largest?.txFrom ?? "unknown"}; current reserve ${reserveTxt}.${truncTxt}`;
+    } else {
+      level = "clean";
+      text = `Small liquidity removals only: ${fmtUsd(removedUsd24h)} removed in 24h (${fmtPct(totalPct)} of the pool's recent peak ${fmtUsd(peakReserveUsd ?? 0)}); current reserve ${reserveTxt}.${truncTxt}`;
+    }
+  } else {
+    // Peak unknown (no reserve): absolute fallbacks.
+    const biggest = largestRemoveUsd ?? 0;
+    if (biggest >= LIQUIDITY_FALLBACK_DANGER_USD || removedUsd24h >= LIQUIDITY_FALLBACK_DANGER_USD) {
+      level = "danger";
+      text = `Liquidity drained (reserve unknown — absolute fallback): ${fmtUsd(removedUsd24h)} removed in 24h, largest ${fmtUsd(biggest)} by ${largest?.txFrom ?? "unknown"}; current reserve could not be read, so the drain is judged on absolute size.${truncTxt}`;
+    } else if (biggest >= LIQUIDITY_FALLBACK_WATCH_USD || removedUsd24h >= LIQUIDITY_FALLBACK_WATCH_USD) {
+      level = "watch";
+      text = `Liquidity watch (reserve unknown — absolute fallback): ${fmtUsd(removedUsd24h)} removed in 24h, largest ${fmtUsd(biggest)} by ${largest?.txFrom ?? "unknown"}; current reserve could not be read.${truncTxt}`;
+    } else {
+      level = "clean";
+      text = `Small liquidity removals only (${fmtUsd(removedUsd24h)} in 24h); current reserve unknown.${truncTxt}`;
+    }
+  }
+  return {
+    level,
+    text,
+    events24h: inWindow.length,
+    adds24h: adds.length,
+    removes24h: removes.length,
+    addedUsd24h,
+    removedUsd24h,
+    largestRemoveUsd,
+    largestRemovePctOfPeak: largestPct,
+    largestRemover: largest?.txFrom ?? null,
+    latestRemoveAt,
+    currentReserveUsd,
+    peakReserveUsd,
+    otherLivePool: opts.otherLivePool,
+    totalEvents: events.length,
+    truncated: opts.truncated,
+    unavailableReason: null,
+    source: opts.source,
+    fetchedAt: opts.fetchedAt,
+  };
+}
+
+/** G4 "unavailable" input: the endpoint refused this pool (DEX not tracked) or the call failed. */
+export function liquidityUnavailable(reason: string, source: string, fetchedAt: string): LiquidityInput {
+  return {
+    level: "unavailable",
+    text: `Liquidity events unavailable: ${reason} — recorded as a gap, never read as safe.`,
+    events24h: 0,
+    adds24h: 0,
+    removes24h: 0,
+    addedUsd24h: 0,
+    removedUsd24h: 0,
+    largestRemoveUsd: null,
+    largestRemovePctOfPeak: null,
+    largestRemover: null,
+    latestRemoveAt: null,
+    currentReserveUsd: null,
+    peakReserveUsd: null,
+    otherLivePool: null,
+    totalEvents: 0,
+    truncated: false,
+    unavailableReason: reason,
+    source,
+    fetchedAt,
+  };
+}
+
 const fmtBps = (bps: number): string => `${(bps / 100).toFixed(1)}%`;
 
 export interface TopHoldersInput {
@@ -325,12 +559,13 @@ export function assess(
   info: TokenInfoAttrs,
   rpc: RpcMintCheck,
   topHolders?: TopHoldersInput | null,
-  extras?: { momentum?: MomentumInput | null; smartMoney?: SmartMoneyInput | null },
+  extras?: { momentum?: MomentumInput | null; smartMoney?: SmartMoneyInput | null; liquidity?: LiquidityInput | null },
 ): Assessment {
   const reasons: string[] = [];
   const assessedAt = new Date().toISOString();
   const momentum = extras?.momentum ?? null;
   const smartMoney = extras?.smartMoney ?? null;
+  const liquidity = extras?.liquidity ?? null;
   const signals: Assessment["signals"] = {
     gtScore: info.gt_score,
     honeypot: info.is_honeypot,
@@ -348,6 +583,7 @@ export function assess(
     developerHoldingPct: info.developer_holding_percentage ?? null,
     momentum,
     smartMoney,
+    liquidity,
   };
 
   // 0) Unparsed RPC data — refuse to judge, and say WHY (429 vs Token-2022).
@@ -449,6 +685,15 @@ export function assess(
   if (topHolders && topHolders.top10ShareBps === null && topHolders.holders.length > 0) {
     reasons.push("Note — CoinGecko top_holders returned but the top-10 share could not be computed (unparsable percentages / unit mismatch); concentration from RPC/distribution only.");
   }
+  // G4 — liquidity drain (hard FAIL, the only G4 effect that flips a
+  // verdict, and only on measured evidence): a danger-level drain means
+  // the pool lost >= 50% of its recent peak liquidity in 24h AND the
+  // token has no other live pool (the migration guard already ran — a
+  // drain with another live pool reads as `migrated`, not `danger`).
+  if (liquidity && liquidity.level === "danger") {
+    reasons.push(`FAIL — ${liquidity.text}`);
+    fail = true;
+  }
   if (top10Bps === null) {
     reasons.push("Concentration unknown — neither Solana RPC nor CoinGecko reported a top-10 share.");
   }
@@ -528,6 +773,24 @@ export function assess(
       reasons.push(`${proven.length} proven trader${proven.length > 1 ? "s" : ""} among profiled top traders: ${proven.map((w) => `${w.stance} (win rate ${w.winRate === null ? "n/a" : `${(w.winRate * 100).toFixed(0)}%`})`).join("; ")}.`);
     }
     reasons.push(`${smartMoney.stillHolding} of ${smartMoney.realTraders} real top traders hold this token now (${smartMoney.likelyBots} likely bots + ${smartMoney.neverBought} never-bought skipped).`);
+  }
+  // G4 — liquidity events (PASS-only). `danger` already flipped the
+  // verdict above; the score still drops 15 (the FAIL reason carries the
+  // measured amounts, so this line stays short). `watch` and `migrated`
+  // subtract 5; `clean` and `unavailable` add 0 with a reason line.
+  if (liquidity) {
+    if (liquidity.level === "watch") {
+      score -= 5;
+      reasons.push(`−5 — ${liquidity.text}`);
+    } else if (liquidity.level === "danger") {
+      score -= 15;
+      reasons.push("−15 — liquidity drain (see the FAIL reason above for the measured amounts).");
+    } else if (liquidity.level === "migrated") {
+      score -= 5;
+      reasons.push(`−5 — ${liquidity.text}`);
+    } else {
+      reasons.push(`${liquidity.text}`);
+    }
   }
   score = Math.max(0, Math.min(100, Math.round(score)));
 
