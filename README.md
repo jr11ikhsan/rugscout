@@ -32,7 +32,7 @@ Only Solana's own RPC can prove a mint authority is really revoked or a supply f
 
 ## Verify autonomy + grounding in 2 minutes (for judges)
 
-0. **No install? Open the frozen demo snapshot: https://jr11ikhsan.github.io/rugscout/** (data frozen 5 Dec 2026 ~01:06 WIB — 428 tokens, 3 PASS, 606 CoinGecko calls logged). Same dashboard, live-only buttons disabled; the live agent keeps running.
+0. **No install? Open the daily snapshot: https://jr11ikhsan.github.io/rugscout/** — a static page regenerated from the live decision log every day (`npm run snapshot`, see below). It shows the live counts, the full watchlist with the G4 liquidity level and the G19 +24h outcome per mint, the latest decisions and the latest daily brief. It is a snapshot, not a live dashboard: the numbers are frozen at generation time (timestamp on the page, WIB + UTC) and replaced daily. The live agent keeps running; to see it work in real time, run it locally (step 1).
 1. `npm run serve` — the dashboard loads immediately; the first scout cycle starts 5 seconds later **on its own** and repeats every 5 minutes. Open the **"How it runs itself"** panel: it shows every recent cycle (started, discovered, candidates, PASS/FAIL), the time the agent has been running, and when the next cycle runs. Nobody pressed a button for those cycles.
 2. Pick any token card: every number carries its source endpoint + `fetched_at`. Open **Signals (CoinGecko vs Solana RPC)** — the two sources are shown side by side; when they disagree the token has **no score**.
 3. Open the **Decision log** tab: every verdict, its cycle id, timestamp and reasons. Open the **Daily brief** tab: the brief is generated from that log only — no invented numbers.
@@ -150,6 +150,51 @@ Baseline (checked 5 Dec 2026 ~03:51 UTC; `npm run outcome`, 15 credits): **4 min
 | **Seter** (`7m1ZuvFu…`, meteora-damm-v2) | PASS 33, 4 Dec 16:46:29Z | **RUN (migrated)** — early, re-confirmed at +24h | $0.00011489 → $0.00010275 (−10.6%, live pool) | assessed pool $4,350.35 → $2.69 (−99.9%) | Drain $4,347.69 by `HaogJHwD21uiUshittrCEKqZsu7txARSkML4SoEezHQY` at 16:57:43Z (11.2 min *after* the first PASS), tx `5rgZz9TBpMcZfYaoBh94mdBdfF6U7gM9SekchttSduqtgg8xqUGbHS5B8v81KV6XGEJG1jQZBDfjuV1dFb9ZmjR` — but the token lives on in a meteora-dbc pool `H8P26EjCNQgSykCKJ3kFmrDNxRphUs28MiD5CfNtc2T9` with reserve **$90,554.65**. Migration, not a rug. (The later FAIL on concentration — one wallet 92.15% — is the verdict's own story, not the outcome.) |
 | **American Crypto Reserve** (`5MwByHK7…`, pumpswap) | PASS 23, 4 Dec 17:55:25Z | **RUN** (early, re-confirmed at +24h) | $0.6092 → $0.5475 (−10.1%) | at verdict: no snapshot (NULL, not invented); at check $1,478,478.09; G4 `clean`, 0 events | Alive and trading: 24h volume $842,500, reserve $1.48M. Weaker than at verdict (GT 52.7 → 34.9, which is why its live verdict later flipped to FAIL) — but a weaker RUN is still a RUN. |
 | **Pixel Wolf 0** (`GC9RVht6…`, pump-fun) | PASS 15, 4 Dec 11:39:55Z | **PENDING** (due 5 Dec 11:39:55Z) | $0.00000294 → $0.00000096 (−67.4%) | at verdict: no snapshot (NULL — pump-fun pool, G4 endpoint does not cover it); at check $625.81 | No terminal signal yet; not demonstrably alive-trading (reserve $625 < $1,000, no trades since ~11:00Z). Note: this PASS lasted 8 minutes — re-assessed FAIL (GT 18.7) at 11:48:18Z the same day. First backfill run wrongly recorded it RUG (−100%) by reading a sell trade's SOL price as the token price; the row was deleted and recomputed after the buys-only fix. |
+
+## Daily Pages snapshot (G10)
+
+GitHub Pages serves `public/index.html` — the same file, the same URL
+(https://jr11ikhsan.github.io/rugscout/). The old frozen demo snapshot
+(5 Dec 2026 ~01:06 WIB, 428 tokens, 3 PASS) is replaced by a snapshot
+regenerated daily from the live SQLite decision log. No server, no key,
+no fetch at runtime: the page is one self-contained static HTML file
+(zero JavaScript, zero network calls), so nothing secret can leak
+through it.
+
+Contents: generation timestamp (WIB + UTC) with a clear "snapshot
+harian — angka bergerak, regenerate tiap hari" label; live counts
+(cycles / tokens / decisions, PASS live, FAIL, NEEDS_REVIEW, conflicts,
+CoinGecko calls + credits); the full watchlist (latest verdict per
+mint: name, score, GT Score, G4 liquidity level, G19 +24h outcome);
+the "verdict vs reality, 24 hours later" table (same rows as
+§Outcome tracking above, rendered from the same `outcomes` table —
+never hand-copied); the latest 20 decisions; the latest daily brief;
+a short methodology note; "Data by CoinGecko API" attribution and the
+repo link.
+
+Refresh procedure (daily):
+
+```bash
+npm run snapshot   # build + generate public/index.html + leak-check (exits non-zero on a leak)
+git add public/index.html && git commit -m "docs(G10): daily Pages snapshot <date>"
+git push origin master   # Pages deploys from master automatically
+```
+
+Safety: `npm run snapshot` runs `scripts/check-snapshot-leak.mjs`
+after every generate — it reads the `.env` values programmatically
+and asserts that not one secret value (any `*KEY*` / `*TOKEN*` /
+`*SECRET*` / `*PASSWORD*` / `*PRIVATE*` value ≥ 8 chars) appears in
+the HTML. The script prints only key names + PASS/FAIL, never a
+value. If it FAILs, do not commit — fix the generator first. The
+generator itself never reads `.env` values into the page (it only
+reads the DB), and the snapshot contains no API key, no RPC URL with
+credentials, and no private endpoint. The DB read uses the same
+`busy_timeout = 10s` as the other one-shot commands and retries on
+`SQLITE_BUSY`, so a concurrent serve cycle cannot break the generate.
+
+**Note: the daily cron that runs this refresh is set up separately by
+the main agent — it is NOT part of this round.** Until then the
+refresh above is run by hand once a day.
 
 ## Architecture
 
