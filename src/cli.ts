@@ -7,7 +7,8 @@
 // outcome (G19: +24h outcome for every mint that ever PASSed — read-only
 // on scores/verdicts, idempotent) |
 // snapshot (G10: regenerate the daily static Pages snapshot from the live
-// DB — public/index.html, the file GitHub Pages serves; static HTML only,
+// DB — public/index.html, deployed to the gh-pages branch, which is what
+// GitHub Pages serves (NOT master); static HTML only,
 // leak-checked after every run).
 import { config } from "./config.js";
 import { coingecko } from "./coingecko.js";

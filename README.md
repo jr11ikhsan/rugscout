@@ -172,12 +172,23 @@ never hand-copied); the latest 20 decisions; the latest daily brief;
 a short methodology note; "Data by CoinGecko API" attribution and the
 repo link.
 
-Refresh procedure (daily):
+Refresh procedure (daily) — Pages serves the `gh-pages` branch, NOT master
+(corrected 5 Des 11:15 WIB: pushing master alone does NOT update the live
+page — verified firsthand: the 11:09 master push left the old snapshot served):
 
 ```bash
+npm run outcome    # re-run +24h outcome finalization first (windows close in the evening)
 npm run snapshot   # build + generate public/index.html + leak-check (exits non-zero on a leak)
 git add public/index.html && git commit -m "docs(G10): daily Pages snapshot <date>"
-git push origin master   # Pages deploys from master automatically
+git push origin master
+# Deploy to the branch Pages actually serves:
+rm -rf /tmp/gh-pages-deploy && git worktree add /tmp/gh-pages-deploy origin/gh-pages
+cp public/index.html /tmp/gh-pages-deploy/index.html
+cd /tmp/gh-pages-deploy && git add index.html && git commit -m "Pages: daily snapshot <date>" && git push origin HEAD:gh-pages
+cd - && git worktree remove /tmp/gh-pages-deploy
+# Verify: curl https://jr11ikhsan.github.io/rugscout/ — size must match public/index.html
+# (the 4 JSON companions on gh-pages are the frozen 01:06 WIB files, kept for
+# reference — the page is self-contained and does not fetch them)
 ```
 
 Safety: `npm run snapshot` runs `scripts/check-snapshot-leak.mjs`
