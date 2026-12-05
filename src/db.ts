@@ -326,6 +326,15 @@ function liquidityRowFromDb(row: Record<string, unknown>): LiquidityRow {
   };
 }
 
+/** Raw liquidity events for a mint (newest first as stored) — G19 needs the tx hash of the largest remove. */
+export function getLiquidityEvents(mint: string): LiquidityEvent[] {
+  const row = openDb()
+    .prepare("SELECT events_json FROM liquidity_events WHERE mint = ? ORDER BY fetched_at DESC LIMIT 1")
+    .get(mint) as { events_json: string } | undefined;
+  if (!row) return [];
+  return JSON.parse(row.events_json) as LiquidityEvent[];
+}
+
 /** Latest liquidity measurement for a mint (by fetched_at). */
 export function getLiquidity(mint: string): LiquidityRow | null {
   const row = openDb()
@@ -679,6 +688,15 @@ export function getOutcome(mint: string): OutcomeRow | null {
 export function listOutcomes(): OutcomeRow[] {
   const rows = openDb().prepare(`SELECT ${OUTCOME_COLS} FROM outcomes ORDER BY decided_at ASC`).all() as Array<Record<string, unknown>>;
   return rows.map(outcomeRowFromDb);
+}
+
+/** First NON-PASS decision for a mint after a given timestamp (G19: was a PASS later superseded by a FAIL/NEEDS_REVIEW?). */
+export function firstDecisionAfter(mint: string, after: string): { verdict: string; score: number | null; decidedAt: string } | null {
+  const row = openDb()
+    .prepare("SELECT verdict, score, decided_at FROM decisions WHERE mint = ? AND verdict != 'PASS' AND decided_at > ? ORDER BY decided_at ASC, id ASC LIMIT 1")
+    .get(mint, after) as { verdict: string; score: number | null; decided_at: string } | undefined;
+  if (!row) return null;
+  return { verdict: row.verdict, score: row.score, decidedAt: row.decided_at };
 }
 
 /** Verdict counts over the live tokens table — outcome tracking must never move these. */
