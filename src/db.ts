@@ -5,8 +5,8 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { config } from "./config.js";
-import type { Assessment, MomentumInput, SmartMoneyInput } from "./score.js";
-import type { CallRecord } from "./coingecko.js";
+import type { Assessment, MomentumInput, SmartMoneyInput, LiquidityInput } from "./score.js";
+import type { CallRecord, LiquidityEvent } from "./coingecko.js";
 
 let db: DatabaseSync | null = null;
 
@@ -98,6 +98,29 @@ export function openDb(): DatabaseSync {
       real_traders INTEGER NOT NULL,
       still_holding INTEGER NOT NULL,
       wallets_json TEXT NOT NULL,
+      source TEXT NOT NULL,
+      fetched_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS liquidity_events (
+      pool_address TEXT PRIMARY KEY,
+      mint TEXT NOT NULL,
+      level TEXT NOT NULL,
+      text TEXT NOT NULL,
+      events_json TEXT NOT NULL,
+      events_24h INTEGER NOT NULL,
+      adds_24h INTEGER NOT NULL,
+      removes_24h INTEGER NOT NULL,
+      added_usd_24h REAL NOT NULL,
+      removed_usd_24h REAL NOT NULL,
+      largest_remove_usd REAL,
+      largest_remove_pct REAL,
+      largest_remover TEXT,
+      latest_remove_at TEXT,
+      current_reserve_usd REAL,
+      peak_reserve_usd REAL,
+      other_live_pool_json TEXT,
+      truncated INTEGER NOT NULL,
+      unavailable_reason TEXT,
       source TEXT NOT NULL,
       fetched_at TEXT NOT NULL
     );
@@ -227,6 +250,86 @@ export function getSmartMoney(mint: string): SmartMoneyInput | null {
   };
 }
 
+export function saveLiquidity(poolAddress: string, mint: string, liq: LiquidityInput, events: LiquidityEvent[]): void {
+  openDb()
+    .prepare(
+      `INSERT INTO liquidity_events (pool_address, mint, level, text, events_json, events_24h, adds_24h, removes_24h, added_usd_24h, removed_usd_24h, largest_remove_usd, largest_remove_pct, largest_remover, latest_remove_at, current_reserve_usd, peak_reserve_usd, other_live_pool_json, truncated, unavailable_reason, source, fetched_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(pool_address) DO UPDATE SET mint=excluded.mint, level=excluded.level,
+         text=excluded.text, events_json=excluded.events_json, events_24h=excluded.events_24h,
+         adds_24h=excluded.adds_24h, removes_24h=excluded.removes_24h,
+         added_usd_24h=excluded.added_usd_24h, removed_usd_24h=excluded.removed_usd_24h,
+         largest_remove_usd=excluded.largest_remove_usd, largest_remove_pct=excluded.largest_remove_pct,
+         largest_remover=excluded.largest_remover, latest_remove_at=excluded.latest_remove_at,
+         current_reserve_usd=excluded.current_reserve_usd, peak_reserve_usd=excluded.peak_reserve_usd,
+         other_live_pool_json=excluded.other_live_pool_json, truncated=excluded.truncated,
+         unavailable_reason=excluded.unavailable_reason,
+         source=excluded.source, fetched_at=excluded.fetched_at`,
+    )
+    .run(
+      poolAddress, mint, liq.level, liq.text, JSON.stringify(events), liq.events24h, liq.adds24h, liq.removes24h,
+      liq.addedUsd24h, liq.removedUsd24h, liq.largestRemoveUsd, liq.largestRemovePctOfPeak,
+      liq.largestRemover, liq.latestRemoveAt, liq.currentReserveUsd, liq.peakReserveUsd,
+      liq.otherLivePool === null ? null : JSON.stringify(liq.otherLivePool),
+      liq.truncated ? 1 : 0, liq.unavailableReason, liq.source, liq.fetchedAt,
+    );
+}
+
+export interface LiquidityRow extends LiquidityInput {
+  poolAddress: string;
+  mint: string;
+}
+
+function liquidityRowFromDb(row: Record<string, unknown>): LiquidityRow {
+  return {
+    poolAddress: row.pool_address as string,
+    mint: row.mint as string,
+    level: row.level as LiquidityInput["level"],
+    text: row.text as string,
+    events24h: row.events_24h as number,
+    adds24h: row.adds_24h as number,
+    removes24h: row.removes_24h as number,
+    addedUsd24h: row.added_usd_24h as number,
+    removedUsd24h: row.removed_usd_24h as number,
+    largestRemoveUsd: row.largest_remove_usd as number | null,
+    largestRemovePctOfPeak: row.largest_remove_pct as number | null,
+    largestRemover: row.largest_remover as string | null,
+    latestRemoveAt: row.latest_remove_at as string | null,
+    currentReserveUsd: row.current_reserve_usd as number | null,
+    peakReserveUsd: row.peak_reserve_usd as number | null,
+    otherLivePool: row.other_live_pool_json === null ? null : JSON.parse(row.other_live_pool_json as string),
+    totalEvents: (JSON.parse(row.events_json as string) as unknown[]).length,
+    truncated: (row.truncated as number) === 1,
+    unavailableReason: row.unavailable_reason as string | null,
+    source: row.source as string,
+    fetchedAt: row.fetched_at as string,
+  };
+}
+
+/** Latest liquidity measurement for a mint (by fetched_at). */
+export function getLiquidity(mint: string): LiquidityRow | null {
+  const row = openDb()
+    .prepare("SELECT * FROM liquidity_events WHERE mint = ? ORDER BY fetched_at DESC LIMIT 1")
+    .get(mint) as Record<string, unknown> | undefined;
+  if (!row) return null;
+  return liquidityRowFromDb(row);
+}
+
+/** Pool row (dex + discovery-time reserve) for the G4 denominator fallback. */
+export function getPool(poolAddress: string): { poolAddress: string; mint: string; dex: string | null; reserveUsd: number | null; poolCreatedAt: string | null } | null {
+  const row = openDb()
+    .prepare("SELECT pool_address, mint, dex, reserve_usd, pool_created_at FROM pools WHERE pool_address = ?")
+    .get(poolAddress) as Record<string, unknown> | undefined;
+  if (!row) return null;
+  return {
+    poolAddress: row.pool_address as string,
+    mint: row.mint as string,
+    dex: row.dex as string | null,
+    reserveUsd: row.reserve_usd as number | null,
+    poolCreatedAt: row.pool_created_at as string | null,
+  };
+}
+
 export interface TokenRow {
   mint: string;
   name: string | null;
@@ -245,6 +348,7 @@ export interface TokenRow {
   topHolders: TopHoldersRow | null;
   momentum: MomentumInput | null;
   smartMoney: SmartMoneyInput | null;
+  liquidity: LiquidityRow | null;
 }
 
 export function getToken(mint: string): TokenRow | null {
@@ -270,6 +374,7 @@ export function getToken(mint: string): TokenRow | null {
     topHolders: getTopHolders(mint),
     momentum: getMomentum(mint),
     smartMoney: getSmartMoney(mint),
+    liquidity: getLiquidity(mint),
   };
 }
 
@@ -361,6 +466,10 @@ export function listWatchlist(): TokenRow[] {
       },
     ]),
   );
+  const liqRows = openDb().prepare("SELECT * FROM liquidity_events ORDER BY fetched_at ASC").all() as Record<string, unknown>[];
+  const liqByMint = new Map<string, LiquidityRow>(
+    liqRows.map((r) => [r.mint as string, liquidityRowFromDb(r)]),
+  );
   return rows.map((row) => ({
     mint: row.mint as string,
     name: row.name as string | null,
@@ -379,6 +488,7 @@ export function listWatchlist(): TokenRow[] {
     topHolders: thByMint.get(row.mint as string) ?? null,
     momentum: momByMint.get(row.mint as string) ?? null,
     smartMoney: smByMint.get(row.mint as string) ?? null,
+    liquidity: liqByMint.get(row.mint as string) ?? null,
   }));
 }
 
